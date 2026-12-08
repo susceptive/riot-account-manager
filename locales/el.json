@@ -145,6 +145,5 @@
   "update_available": "Η έκδοση {version} είναι διαθέσιμη.",
   "update_now": "Ενημέρωση τώρα",
   "update_downloading": "Λήψη ενημέρωσης…",
-  "err_update": "Η ενημέρωση απέτυχε: {detail}",
-  "app_version": "Έκδοση {version}"
+  "err_update": "Η ενημέρωση απέτυχε: {detail}"
 }

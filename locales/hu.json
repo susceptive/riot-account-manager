@@ -145,6 +145,5 @@
   "update_available": "Elérhető a(z) {version} verzió.",
   "update_now": "Frissítés most",
   "update_downloading": "Frissítés letöltése…",
-  "err_update": "A frissítés nem sikerült: {detail}",
-  "app_version": "Verzió: {version}"
+  "err_update": "A frissítés nem sikerült: {detail}"
 }

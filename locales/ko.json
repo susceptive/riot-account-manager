@@ -145,6 +145,5 @@
   "update_available": "{version} 버전을 사용할 수 있어요.",
   "update_now": "지금 업데이트",
   "update_downloading": "업데이트를 내려받는 중…",
-  "err_update": "업데이트하지 못했어요: {detail}",
-  "app_version": "버전 {version}"
+  "err_update": "업데이트하지 못했어요: {detail}"
 }

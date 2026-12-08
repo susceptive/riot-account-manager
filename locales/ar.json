@@ -145,6 +145,5 @@
   "update_available": "الإصدار {version} متاح.",
   "update_now": "حدّث الآن",
   "update_downloading": "جارٍ تنزيل التحديث…",
-  "err_update": "تعذّر التحديث: {detail}",
-  "app_version": "الإصدار {version}"
+  "err_update": "تعذّر التحديث: {detail}"
 }

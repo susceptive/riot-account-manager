@@ -24,7 +24,16 @@ impl App {
             .show(&self.ctx, |ui| {
                 let tr = &self.tr;
                 ui.set_width(MODAL_W + 60.0);
+                let header_top = ui.cursor().top();
                 modal_header(ui, tr.t("settings"), None);
+                // Painted in the header's corner so it takes no room of its own.
+                ui.painter().text(
+                    pos2(ui.max_rect().right(), header_top + 13.0),
+                    Align2::RIGHT_CENTER,
+                    concat!("v", env!("CARGO_PKG_VERSION")),
+                    font(12.5),
+                    palette().muted,
+                );
                 fit_scroll(ui, 230.0, |ui| {
                     let full = ui.available_width();
 
@@ -174,16 +183,6 @@ impl App {
                             );
                         });
                 });
-                ui.add_space(8.0);
-                ui.vertical_centered(|ui| {
-                    let version = tr.tf("app_version", &[("version", env!("CARGO_PKG_VERSION"))]);
-                    ui.label(
-                        RichText::new(version)
-                            .font(font(12.5))
-                            .color(palette().muted),
-                    );
-                });
-                ui.add_space(8.0);
                 close = primary_button(ui, tr.t("close"), ACCENT, ui.available_width(), CONTROL_H)
                     .clicked();
             });

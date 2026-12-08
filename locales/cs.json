@@ -145,6 +145,5 @@
   "update_available": "Je k dispozici verze {version}.",
   "update_now": "Aktualizovat",
   "update_downloading": "Stahuji aktualizaci…",
-  "err_update": "Aktualizace se nezdařila: {detail}",
-  "app_version": "Verze {version}"
+  "err_update": "Aktualizace se nezdařila: {detail}"
 }

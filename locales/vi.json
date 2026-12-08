@@ -145,6 +145,5 @@
   "update_available": "Đã có phiên bản {version}.",
   "update_now": "Cập nhật ngay",
   "update_downloading": "Đang tải bản cập nhật…",
-  "err_update": "Không thể cập nhật: {detail}",
-  "app_version": "Phiên bản {version}"
+  "err_update": "Không thể cập nhật: {detail}"
 }

@@ -145,6 +145,5 @@
   "update_available": "Version {version} ist verfügbar.",
   "update_now": "Jetzt aktualisieren",
   "update_downloading": "Update wird heruntergeladen …",
-  "err_update": "Update fehlgeschlagen: {detail}",
-  "app_version": "Version {version}"
+  "err_update": "Update fehlgeschlagen: {detail}"
 }

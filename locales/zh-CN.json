@@ -145,6 +145,5 @@
   "update_available": "{version} 版本已发布。",
   "update_now": "立即更新",
   "update_downloading": "正在下载更新…",
-  "err_update": "更新失败：{detail}",
-  "app_version": "版本 {version}"
+  "err_update": "更新失败：{detail}"
 }

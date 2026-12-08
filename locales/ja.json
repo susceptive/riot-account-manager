@@ -145,6 +145,5 @@
   "update_available": "バージョン {version} が利用できます。",
   "update_now": "今すぐ更新",
   "update_downloading": "アップデートをダウンロード中…",
-  "err_update": "更新できませんでした: {detail}",
-  "app_version": "バージョン {version}"
+  "err_update": "更新できませんでした: {detail}"
 }

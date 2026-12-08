@@ -145,6 +145,5 @@
   "update_available": "มีเวอร์ชัน {version} แล้ว",
   "update_now": "อัปเดตเลย",
   "update_downloading": "กำลังดาวน์โหลดอัปเดต…",
-  "err_update": "อัปเดตไม่สำเร็จ: {detail}",
-  "app_version": "เวอร์ชัน {version}"
+  "err_update": "อัปเดตไม่สำเร็จ: {detail}"
 }

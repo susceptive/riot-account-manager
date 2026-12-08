@@ -145,6 +145,5 @@
   "update_available": "Yeni sürüm hazır: {version}",
   "update_now": "Şimdi güncelle",
   "update_downloading": "Güncelleme indiriliyor…",
-  "err_update": "Güncelleme yapılamadı: {detail}",
-  "app_version": "Sürüm {version}"
+  "err_update": "Güncelleme yapılamadı: {detail}"
 }

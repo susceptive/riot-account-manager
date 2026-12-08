@@ -145,6 +145,5 @@
   "update_available": "Versiunea {version} este disponibilă.",
   "update_now": "Actualizează acum",
   "update_downloading": "Se descarcă actualizarea…",
-  "err_update": "Actualizarea a eșuat: {detail}",
-  "app_version": "Versiunea {version}"
+  "err_update": "Actualizarea a eșuat: {detail}"
 }

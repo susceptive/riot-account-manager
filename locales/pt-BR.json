@@ -145,6 +145,5 @@
   "update_available": "A versão {version} está disponível.",
   "update_now": "Atualizar agora",
   "update_downloading": "Baixando a atualização…",
-  "err_update": "Não foi possível atualizar: {detail}",
-  "app_version": "Versão {version}"
+  "err_update": "Não foi possível atualizar: {detail}"
 }

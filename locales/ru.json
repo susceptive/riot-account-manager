@@ -145,6 +145,5 @@
   "update_available": "Доступна версия {version}.",
   "update_now": "Обновить",
   "update_downloading": "Загрузка обновления…",
-  "err_update": "Не удалось обновить: {detail}",
-  "app_version": "Версия {version}"
+  "err_update": "Не удалось обновить: {detail}"
 }
