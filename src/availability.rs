@@ -1,0 +1,109 @@
+//! Whether each game is installed and up to date, refreshed in the background.
+//!
+//! Uses Riot Client's patch state when the client is running, else the install
+//! metadata under `%ProgramData%\Riot Games\Metadata\<product>.<patchline>\`.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use crate::games::{GAMES, Game};
+use crate::riot_api::RiotApi;
+
+const REFRESH: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Availability {
+    Ready,
+    NeedsUpdate,
+    NotInstalled,
+}
+
+pub type Snapshot = HashMap<&'static str, Availability>;
+
+fn metadata_dir(game: &Game) -> PathBuf {
+    crate::paths::riot_program_data()
+        .join("Metadata")
+        .join(format!("{}.{}", game.product, game.patchline))
+}
+
+/// From `product_install_full_path` in the product settings.
+pub fn install_dir(game: &Game) -> Option<PathBuf> {
+    let stem = format!("{}.{}", game.product, game.patchline);
+    let yaml =
+        std::fs::read_to_string(metadata_dir(game).join(format!("{stem}.product_settings.yaml")))
+            .ok()?;
+    yaml.lines().find_map(|line| {
+        let value = line.trim().strip_prefix("product_install_full_path:")?;
+        let path = value.trim().trim_matches('"');
+        (!path.is_empty()).then(|| PathBuf::from(path))
+    })
+}
+
+fn from_metadata(game: &Game) -> Availability {
+    let dir = metadata_dir(game);
+    let stem = format!("{}.{}", game.product, game.patchline);
+    if !dir.join(format!("{stem}.ok")).is_file() {
+        return Availability::NotInstalled;
+    }
+    let update = std::fs::read(dir.join(format!("{stem}.update-status.json")))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v.get("status").cloned());
+    let flag = |k: &str| {
+        update
+            .as_ref()
+            .and_then(|s| s.get(k))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    };
+    if flag("updateAvailable") || flag("updateRequired") {
+        Availability::NeedsUpdate
+    } else {
+        Availability::Ready
+    }
+}
+
+fn check(game: &Game, api: Option<&RiotApi>) -> Availability {
+    match api
+        .and_then(|a| a.patch_state(game.product, game.patchline))
+        .as_deref()
+    {
+        Some("UpToDate") => Availability::Ready,
+        Some("NotInstalled") => Availability::NotInstalled,
+        // Transient states say nothing about the installed build.
+        None | Some("CheckingForUpdate" | "Initializing" | "Unknown") => from_metadata(game),
+        Some(_) => Availability::NeedsUpdate,
+    }
+}
+
+pub fn snapshot() -> Snapshot {
+    let api = RiotApi::from_lockfile();
+    GAMES
+        .iter()
+        .map(|g| (g.id, check(g, api.as_ref())))
+        .collect()
+}
+
+/// `notify` runs after each change.
+pub fn watch(notify: impl Fn() + Send + 'static) -> Arc<Mutex<Snapshot>> {
+    let shared = Arc::new(Mutex::new(Snapshot::new()));
+    let out = shared.clone();
+    std::thread::spawn(move || {
+        loop {
+            let next = snapshot();
+            let changed = {
+                let mut cur = shared.lock().unwrap_or_else(|e| e.into_inner());
+                let changed = *cur != next;
+                *cur = next;
+                changed
+            };
+            if changed {
+                notify();
+            }
+            std::thread::sleep(REFRESH);
+        }
+    });
+    out
+}
