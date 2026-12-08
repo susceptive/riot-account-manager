@@ -161,13 +161,18 @@ pub fn set_enabled(on: bool) -> Result<(), String> {
     with_root(|root| unsafe { root.DeleteTask(&BSTR::from(TASK), 0) }).map_err(|e| e.message())
 }
 
-/// Re-points an existing task at this exe if the exe was moved.
+/// Re-points the task at this exe if the exe it starts no longer exists,
+/// i.e. the app was moved. Another copy that still exists (an installed one
+/// next to a portable one) keeps the task.
 pub fn refresh() {
-    let (Some(registered), Ok(exe)) = (registered_exe(), current_exe()) else {
+    let Some(registered) = registered_exe() else {
         return;
     };
     // Tasks made by older versions (through schtasks) quote the path.
-    if !registered.trim_matches('"').eq_ignore_ascii_case(&exe) {
+    if std::path::Path::new(registered.trim_matches('"')).exists() {
+        return;
+    }
+    if let Ok(exe) = current_exe() {
         let _ = register(&exe);
     }
 }
