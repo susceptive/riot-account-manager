@@ -24,6 +24,14 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 2. Çalıştır. Tüm kullanıcılar için ya da sadece kendin için kurabilir, masaüstü kısayolu isteyip istemediğini seçebilirsin.
 3. Kurulum dosyası kod imzalı olmadığı için Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir. "Ek bilgi"ye, sonra "Yine de çalıştır"a tıkla.
 
+Ya da SmartScreen uyarısı olmadan [winget](https://learn.microsoft.com/windows/package-manager/winget/) ile kur:
+
+```
+winget install susceptive.RiotAccountManager
+```
+
+Sadece kendin için kurmak istersen sonuna `--scope user` ekle.
+
 Uygulama her zaman yönetici olarak çalışıyor. Çoğu bilgisayarda Riot Client yönetici olarak açılıyor ve Windows, normal bir programın yönetici penceresine yazı yazmasına izin vermiyor.
 
 Kaldırınca program ve "Windows ile başlat" görevi siliniyor. Tekrar kurarsan diye kasan `%APPDATA%\Riot Account Manager` klasöründe kalıyor; onu da silmek istersen klasörü elle sil.

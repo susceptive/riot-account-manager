@@ -24,6 +24,14 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and only e
 2. Run it. You can install for all users or just for yourself, and choose whether to add a desktop shortcut.
 3. Windows SmartScreen may warn about an unknown publisher because the installer isn't code-signed. Click "More info" and "Run anyway".
 
+Or install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/), which skips the SmartScreen prompt:
+
+```
+winget install susceptive.RiotAccountManager
+```
+
+Add `--scope user` to install just for yourself.
+
 The app always runs as administrator. Riot Client runs elevated on most PCs, and Windows doesn't let a normal program type into an elevated window.
 
 Uninstalling removes the program and its "start with Windows" task. Your vault stays in `%APPDATA%\Riot Account Manager` in case you reinstall; delete that folder to remove it too.

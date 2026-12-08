@@ -1,7 +1,7 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
 
 #define AppName "Riot Account Manager"
-#define AppVersion "0.2.0"
+#define AppVersion "0.2.1"
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"
@@ -12,7 +12,7 @@ AppId={{6F3D2B8E-4C1A-4E7B-9A55-2D8C1F0B7E31}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher={#AppName}
+AppPublisher=susceptive
 AppPublisherURL=https://github.com/susceptive/riot-account-manager
 AppSupportURL=https://github.com/susceptive/riot-account-manager/issues
 AppUpdatesURL=https://github.com/susceptive/riot-account-manager/releases
@@ -59,10 +59,22 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; The app asks for administrator rights itself (manifest); runascurrentuser
 ; reuses the installer's elevation instead of a second UAC prompt.
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
-; In-app updates run this installer silently; start the new version afterwards.
-Filename: "{app}\{#AppExeName}"; Flags: nowait runascurrentuser; Check: WizardSilent
+; In-app updates run this installer with /SILENT; start the new version
+; afterwards. winget and other unattended installs use /VERYSILENT and don't.
+Filename: "{app}\{#AppExeName}"; Flags: nowait runascurrentuser; Check: StartedByUpdater
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhidden; RunOnceId: "StopApp"
 ; Logon task created by "Start with Windows".
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""{#AppName}"" /F"; Flags: runhidden; RunOnceId: "RemoveAutostart"
+
+[Code]
+function StartedByUpdater: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/SILENT') = 0 then
+      Result := True;
+end;

@@ -78,8 +78,8 @@ fn latest() -> Option<Release> {
 }
 
 /// Downloads and verifies the installer, then starts it. The app should quit
-/// right after so the installer can replace it; it starts the new version
-/// when done.
+/// right after so the installer can replace it. `/SILENT` (rather than
+/// `/VERYSILENT`) is what makes the installer start the new version when done.
 pub fn install(release: &Release) -> Result<(), String> {
     Command::new(download(release)?)
         .args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
