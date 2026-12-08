@@ -1,6 +1,6 @@
 [package]
 name = "riot_acc_manager"
-version = "0.2.4"
+version = "0.2.5"
 edition = "2024"
 description = "Riot Games account manager: encrypted vault, one-click sign-in and game launch"
 license = "MIT"
@@ -19,7 +19,10 @@ test = false
 argon2 = "0.6.0"
 base64 = "0.23.1"
 chacha20poly1305 = "0.11.0"
-eframe = "0.38.0"
+# OpenGL instead of the default wgpu: wgpu loads the Vulkan, DX12 and OpenGL
+# drivers to pick one, and the device it ends up with commits ~360 MB on a
+# typical NVIDIA card. OpenGL alone needs about a third of that.
+eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "system_fonts"] }
 getrandom = "0.4.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
