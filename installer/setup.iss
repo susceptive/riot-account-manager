@@ -1,7 +1,7 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
 
 #define AppName "Riot Account Manager"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"
@@ -59,6 +59,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; The app asks for administrator rights itself (manifest); runascurrentuser
 ; reuses the installer's elevation instead of a second UAC prompt.
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
+; In-app updates run this installer silently; start the new version afterwards.
+Filename: "{app}\{#AppExeName}"; Flags: nowait runascurrentuser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhidden; RunOnceId: "StopApp"

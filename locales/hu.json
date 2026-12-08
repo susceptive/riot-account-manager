@@ -140,5 +140,11 @@
   "export_done": "{count} fiók exportálva.",
   "import_done": "{added} fiók hozzáadva, {skipped} már létezett.",
   "err_not_backup": "Ez a fájl nem Riot Account Manager export.",
-  "backup_file_type": "Riot Account Manager export"
+  "backup_file_type": "Riot Account Manager export",
+
+  "update_available": "Elérhető a(z) {version} verzió.",
+  "update_now": "Frissítés most",
+  "update_downloading": "Frissítés letöltése…",
+  "err_update": "A frissítés nem sikerült: {detail}",
+  "app_version": "Verzió: {version}"
 }

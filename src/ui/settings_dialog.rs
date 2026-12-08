@@ -174,7 +174,16 @@ impl App {
                             );
                         });
                 });
-                ui.add_space(12.0);
+                ui.add_space(8.0);
+                ui.vertical_centered(|ui| {
+                    let version = tr.tf("app_version", &[("version", env!("CARGO_PKG_VERSION"))]);
+                    ui.label(
+                        RichText::new(version)
+                            .font(font(12.5))
+                            .color(palette().muted),
+                    );
+                });
+                ui.add_space(8.0);
                 close = primary_button(ui, tr.t("close"), ACCENT, ui.available_width(), CONTROL_H)
                     .clicked();
             });

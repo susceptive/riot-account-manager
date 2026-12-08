@@ -32,6 +32,7 @@ impl App {
             });
         });
         ui.add_space(14.0);
+        self.update_banner(ui);
         if let Some(b) = self.busy() {
             callout(ui, Icon::Warning, &busy_text(&self.tr, b), WARNING);
             ui.add_space(10.0);

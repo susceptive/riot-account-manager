@@ -140,5 +140,11 @@
   "export_done": "{count} 件のアカウントをエクスポートしました。",
   "import_done": "{added} 件を追加、{skipped} 件は登録済みでした。",
   "err_not_backup": "このファイルは Riot Account Manager のエクスポートではありません。",
-  "backup_file_type": "Riot Account Manager エクスポート"
+  "backup_file_type": "Riot Account Manager エクスポート",
+
+  "update_available": "バージョン {version} が利用できます。",
+  "update_now": "今すぐ更新",
+  "update_downloading": "アップデートをダウンロード中…",
+  "err_update": "更新できませんでした: {detail}",
+  "app_version": "バージョン {version}"
 }

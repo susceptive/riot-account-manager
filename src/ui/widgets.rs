@@ -230,6 +230,47 @@ pub fn text_field(
     ui.add(field(value, hint, masked, width, 14, 14))
 }
 
+/// `Radiance` -> `Ra****ce`: keeps both ends readable enough to tell accounts
+/// apart without showing the whole name. Spaces stay as they are.
+pub fn mask_middle(name: &str) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    let keep = if chars.len() >= 7 { 2 } else { 1 };
+    let tail = if chars.len() <= 3 { 0 } else { keep };
+    chars
+        .iter()
+        .enumerate()
+        .map(|(i, &c)| {
+            if i < keep || i >= chars.len() - tail || c.is_whitespace() {
+                c
+            } else {
+                '*'
+            }
+        })
+        .collect()
+}
+
+/// Editable text shown through [`mask_middle`] (streamer mode for nicknames).
+/// Every character maps to one character, so the cursor stays in place.
+pub fn starred_field(ui: &mut Ui, value: &mut String, hint: &str, width: f32) -> Response {
+    let font_id = font(15.5);
+    let color = palette().text;
+    let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, _wrap_width: f32| {
+        let line_height =
+            ui.fonts_mut(|f| f.row_height(&font_id)) + ui.spacing().extra_text_line_spacing;
+        let mut job = egui::text::LayoutJob::simple_singleline(
+            mask_middle(buf.as_str()),
+            font_id.clone(),
+            color,
+        );
+        job.keep_trailing_whitespace = true;
+        for section in &mut job.sections {
+            section.format.line_height = Some(line_height);
+        }
+        ui.fonts_mut(|f| f.layout_job(job))
+    };
+    ui.add(field(value, hint, false, width, 14, 14).layouter(&mut layouter))
+}
+
 pub fn search_field(ui: &mut Ui, value: &mut String, hint: &str, width: f32) -> Response {
     let r = ui.add(field(value, hint, false, width, 42, 14));
     let ir = Rect::from_center_size(

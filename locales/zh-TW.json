@@ -140,5 +140,11 @@
   "export_done": "已匯出 {count} 個帳號。",
   "import_done": "已新增 {added} 個帳號，{skipped} 個已存在。",
   "err_not_backup": "此檔案不是 Riot Account Manager 匯出檔。",
-  "backup_file_type": "Riot Account Manager 匯出檔"
+  "backup_file_type": "Riot Account Manager 匯出檔",
+
+  "update_available": "{version} 版已推出。",
+  "update_now": "立即更新",
+  "update_downloading": "正在下載更新…",
+  "err_update": "更新失敗：{detail}",
+  "app_version": "版本 {version}"
 }

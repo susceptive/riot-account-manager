@@ -140,5 +140,11 @@
   "export_done": "{count} conturi exportate.",
   "import_done": "{added} conturi adăugate, {skipped} existau deja.",
   "err_not_backup": "Acest fișier nu este un export Riot Account Manager.",
-  "backup_file_type": "Export Riot Account Manager"
+  "backup_file_type": "Export Riot Account Manager",
+
+  "update_available": "Versiunea {version} este disponibilă.",
+  "update_now": "Actualizează acum",
+  "update_downloading": "Se descarcă actualizarea…",
+  "err_update": "Actualizarea a eșuat: {detail}",
+  "app_version": "Versiunea {version}"
 }

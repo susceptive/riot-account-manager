@@ -5,6 +5,7 @@ mod availability;
 mod backup;
 mod game_state;
 mod games;
+mod http;
 mod i18n;
 mod launcher;
 mod paths;
@@ -13,6 +14,7 @@ mod remember;
 mod riot_api;
 mod settings;
 mod ui;
+mod update;
 mod vault;
 
 use eframe::egui;

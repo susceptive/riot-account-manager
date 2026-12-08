@@ -140,5 +140,11 @@
   "export_done": "{count} cuentas exportadas.",
   "import_done": "{added} cuentas agregadas, {skipped} ya existían.",
   "err_not_backup": "Este archivo no es una exportación de Riot Account Manager.",
-  "backup_file_type": "Exportación de Riot Account Manager"
+  "backup_file_type": "Exportación de Riot Account Manager",
+
+  "update_available": "La versión {version} está disponible.",
+  "update_now": "Actualizar ahora",
+  "update_downloading": "Descargando la actualización…",
+  "err_update": "No se pudo actualizar: {detail}",
+  "app_version": "Versión {version}"
 }

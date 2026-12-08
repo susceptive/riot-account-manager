@@ -140,5 +140,11 @@
   "export_done": "Đã xuất {count} tài khoản.",
   "import_done": "Đã thêm {added} tài khoản, {skipped} tài khoản đã có.",
   "err_not_backup": "Tệp này không phải tệp xuất của Riot Account Manager.",
-  "backup_file_type": "Tệp xuất Riot Account Manager"
+  "backup_file_type": "Tệp xuất Riot Account Manager",
+
+  "update_available": "Đã có phiên bản {version}.",
+  "update_now": "Cập nhật ngay",
+  "update_downloading": "Đang tải bản cập nhật…",
+  "err_update": "Không thể cập nhật: {detail}",
+  "app_version": "Phiên bản {version}"
 }

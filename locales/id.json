@@ -140,5 +140,11 @@
   "export_done": "{count} akun diekspor.",
   "import_done": "{added} akun ditambahkan, {skipped} sudah ada.",
   "err_not_backup": "File ini bukan ekspor Riot Account Manager.",
-  "backup_file_type": "Ekspor Riot Account Manager"
+  "backup_file_type": "Ekspor Riot Account Manager",
+
+  "update_available": "Versi {version} tersedia.",
+  "update_now": "Perbarui sekarang",
+  "update_downloading": "Mengunduh pembaruan…",
+  "err_update": "Gagal memperbarui: {detail}",
+  "app_version": "Versi {version}"
 }

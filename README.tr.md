@@ -4,7 +4,7 @@
 
 Birden fazla Riot hesabı olanlar için küçük bir Windows uygulaması. Hesaplarını bir kere kaydediyorsun, sonra hesap değiştirmek tek tık: uygulama Riot Client'ı kapatıyor, seçtiğin hesapla giriş yapıyor ve oyunu başlatıyor.
 
-Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor ve Riot Client dışında hiçbir yere gönderilmiyor.
+Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor ve yalnızca Riot Client'a gidiyor. Uygulamanın kurduğu tek diğer bağlantı, yeni sürüm var mı diye GitHub'a bakmak.
 
 ## Özellikler
 
@@ -13,9 +13,10 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 - Sıradayken, şampiyon veya ajan seçimindeyken ya da maçtayken hesap değiştirme kapalı. Yanlışlıkla dodge veya maçtan çıkma cezası almazsın. Uygulamayı maçın ortasında açsan bile bunu algılıyor.
 - Ana şifreyle korunan şifreli kasa. İstersen "bu bilgisayarda hatırla" ile her açılışta şifre sormuyor.
 - Dışa ve içe aktarma: hesaplarını şifreli tek bir dosyayla başka bilgisayara taşıyabilirsin.
-- Yayıncı modu kullanıcı adlarını gizliyor ve pencereyi OBS, Discord gibi ekran yakalama programlarından saklıyor.
+- Yayıncı modu takma adları ve kullanıcı adlarını gizliyor, pencereyi OBS, Discord gibi ekran yakalama programlarından saklıyor.
 - Sistem tepsisinde "Hesap seç" menüsü, istersen Windows ile birlikte başlama.
 - Koyu ve açık tema, 22 dil (Riot Client'ın sunduğu tüm diller), her hesap için avatar.
+- Kendini güncelliyor: yeni sürüm çıkınca tek tıkla indiriyor, sürümün sağlama toplamıyla doğruluyor ve kuruyor.
 
 ## Kurulum
 

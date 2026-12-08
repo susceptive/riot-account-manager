@@ -140,5 +140,11 @@
   "export_done": "{count} hesap dışa aktarıldı.",
   "import_done": "{added} hesap eklendi, {skipped} hesap zaten vardı.",
   "err_not_backup": "Bu dosya bir Riot Account Manager yedeği değil.",
-  "backup_file_type": "Riot Account Manager yedeği"
+  "backup_file_type": "Riot Account Manager yedeği",
+
+  "update_available": "Yeni sürüm hazır: {version}",
+  "update_now": "Şimdi güncelle",
+  "update_downloading": "Güncelleme indiriliyor…",
+  "err_update": "Güncelleme yapılamadı: {detail}",
+  "app_version": "Sürüm {version}"
 }

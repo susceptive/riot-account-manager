@@ -14,6 +14,7 @@ mod settings_dialog;
 mod shell;
 mod theme;
 mod tray;
+mod updates;
 mod widgets;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -63,6 +64,7 @@ pub struct App {
     launch: Option<LaunchView>,
     settings_open: bool,
     backup: Option<backup_dialog::BackupView>,
+    updates: updates::Updates,
     /// Some while the close dialog is open; the bool is its "don't ask again" box.
     close_prompt: Option<bool>,
     client_path_edit: String,
@@ -174,25 +176,6 @@ fn display_name(a: &Account, streamer: bool) -> String {
         (label, true) => mask_middle(label),
         (label, false) => label.to_owned(),
     }
-}
-
-/// `Radiance` -> `Ra****ce`: keeps both ends readable enough to tell accounts
-/// apart without showing the whole name. Spaces stay as they are.
-fn mask_middle(name: &str) -> String {
-    let chars: Vec<char> = name.chars().collect();
-    let keep = if chars.len() >= 7 { 2 } else { 1 };
-    let tail = if chars.len() <= 3 { 0 } else { keep };
-    chars
-        .iter()
-        .enumerate()
-        .map(|(i, &c)| {
-            if i < keep || i >= chars.len() - tail || c.is_whitespace() {
-                c
-            } else {
-                '*'
-            }
-        })
-        .collect()
 }
 
 fn initial(name: &str) -> String {
@@ -325,6 +308,7 @@ impl App {
         platform::single_instance::listen(move || tray::show(&ctx));
         let mut app = Self {
             ctx: cc.egui_ctx.clone(),
+            updates: updates::Updates::start(&cc.egui_ctx),
             client_path_edit: settings.riot_client_path.clone().unwrap_or_default(),
             settings,
             tr,
@@ -643,6 +627,7 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_tasks();
         self.poll_backup();
+        self.poll_update();
         self.auto_lock(ctx);
         // eframe shows the window after its first painted frame; keep hiding it
         // for a moment so a Windows-sign-in start ends up only in the tray.

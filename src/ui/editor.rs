@@ -164,7 +164,11 @@ impl App {
                     ui.add_space(10.0);
                     let full = ui.available_width();
                     field_label(ui, tr.t("nickname"));
-                    let r_label = text_field(ui, &mut ed.label, tr.t("nickname_hint"), full, false);
+                    let r_label = if streamer {
+                        starred_field(ui, &mut ed.label, tr.t("nickname_hint"), full)
+                    } else {
+                        text_field(ui, &mut ed.label, tr.t("nickname_hint"), full, false)
+                    };
                     if ed.id.is_none()
                         && ed.label.is_empty()
                         && ed.username.is_empty()

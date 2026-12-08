@@ -140,5 +140,11 @@
   "export_done": "ส่งออกแล้ว {count} บัญชี",
   "import_done": "เพิ่ม {added} บัญชี มีอยู่แล้ว {skipped} บัญชี",
   "err_not_backup": "ไฟล์นี้ไม่ใช่ไฟล์ส่งออกของ Riot Account Manager",
-  "backup_file_type": "ไฟล์ส่งออก Riot Account Manager"
+  "backup_file_type": "ไฟล์ส่งออก Riot Account Manager",
+
+  "update_available": "มีเวอร์ชัน {version} แล้ว",
+  "update_now": "อัปเดตเลย",
+  "update_downloading": "กำลังดาวน์โหลดอัปเดต…",
+  "err_update": "อัปเดตไม่สำเร็จ: {detail}",
+  "app_version": "เวอร์ชัน {version}"
 }

@@ -140,5 +140,11 @@
   "export_done": "Εξήχθησαν {count} λογαριασμοί.",
   "import_done": "Προστέθηκαν {added} λογαριασμοί, {skipped} υπήρχαν ήδη.",
   "err_not_backup": "Αυτό το αρχείο δεν είναι εξαγωγή του Riot Account Manager.",
-  "backup_file_type": "Εξαγωγή Riot Account Manager"
+  "backup_file_type": "Εξαγωγή Riot Account Manager",
+
+  "update_available": "Η έκδοση {version} είναι διαθέσιμη.",
+  "update_now": "Ενημέρωση τώρα",
+  "update_downloading": "Λήψη ενημέρωσης…",
+  "err_update": "Η ενημέρωση απέτυχε: {detail}",
+  "app_version": "Έκδοση {version}"
 }

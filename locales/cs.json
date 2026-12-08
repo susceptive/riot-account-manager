@@ -140,5 +140,11 @@
   "export_done": "Exportováno účtů: {count}.",
   "import_done": "Přidáno účtů: {added}, už existovalo: {skipped}.",
   "err_not_backup": "Tento soubor není export z Riot Account Manager.",
-  "backup_file_type": "Export Riot Account Manager"
+  "backup_file_type": "Export Riot Account Manager",
+
+  "update_available": "Je k dispozici verze {version}.",
+  "update_now": "Aktualizovat",
+  "update_downloading": "Stahuji aktualizaci…",
+  "err_update": "Aktualizace se nezdařila: {detail}",
+  "app_version": "Verze {version}"
 }

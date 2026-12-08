@@ -4,28 +4,19 @@
 //! and starts games (`POST /product-launcher/v1/products/{p}/patchlines/{l}`),
 //! both language-independent. Only talks to 127.0.0.1; the client's certificate
 //! is self-signed, so cert validation is relaxed for this loopback connection
-//! only. WinHTTP, so no extra TLS stack.
+//! only.
 
 use std::path::PathBuf;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
-use windows::Win32::Networking::WinHttp::{
-    SECURITY_FLAG_IGNORE_CERT_CN_INVALID, SECURITY_FLAG_IGNORE_CERT_DATE_INVALID,
-    SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE, SECURITY_FLAG_IGNORE_UNKNOWN_CA,
-    WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS,
-    WINHTTP_OPTION_SECURITY_FLAGS, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
-    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
-    WinHttpSetOption, WinHttpSetTimeouts,
-};
-use windows::core::{HSTRING, PCWSTR, w};
+
+use crate::http::{self, Tls};
 
 pub struct RiotApi {
     port: u16,
     /// Full `Authorization: ...` header line; empty for unauthenticated APIs.
     auth_header: String,
-    /// HTTPS with the client's self-signed cert, or plain HTTP.
-    secure: bool,
+    tls: Tls,
 }
 
 /// Legends of Runeterra's documented local game client API (plain HTTP, no auth).
@@ -53,19 +44,6 @@ fn lockfile() -> Option<PathBuf> {
     Some(PathBuf::from(local).join(r"Riot Games\Riot Client\Config\lockfile"))
 }
 
-struct Handle(*mut core::ffi::c_void);
-
-impl Drop for Handle {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            // SAFETY: handle came from WinHttpOpen/Connect/OpenRequest and is closed once.
-            unsafe {
-                let _ = WinHttpCloseHandle(self.0);
-            }
-        }
-    }
-}
-
 impl RiotApi {
     pub fn from_lockfile() -> Option<Self> {
         Self::from_lockfile_at(&lockfile()?)
@@ -87,7 +65,7 @@ impl RiotApi {
         Some(Self {
             port,
             auth_header,
-            secure: true,
+            tls: Tls::SelfSigned,
         })
     }
 
@@ -95,111 +73,27 @@ impl RiotApi {
         Self {
             port: RUNETERRA_PORT,
             auth_header: String::new(),
-            secure: false,
+            tls: Tls::Off,
         }
     }
 
     /// `None` if the client did not answer.
     fn request(&self, verb: &str, path: &str, body: &[u8]) -> Option<(u32, Vec<u8>)> {
-        // SAFETY: every handle is wrapped in `Handle`; buffers outlive the calls using them.
-        unsafe {
-            let session = Handle(WinHttpOpen(
-                w!("RiotAccountManager"),
-                WINHTTP_ACCESS_TYPE_NO_PROXY,
-                PCWSTR::null(),
-                PCWSTR::null(),
-                0,
-            ));
-            if session.0.is_null() {
-                return None;
-            }
-            let _ = WinHttpSetTimeouts(session.0, 2_000, 2_000, 4_000, 8_000);
-            let connect = Handle(WinHttpConnect(session.0, w!("127.0.0.1"), self.port, 0));
-            if connect.0.is_null() {
-                return None;
-            }
-            let request = Handle(WinHttpOpenRequest(
-                connect.0,
-                &HSTRING::from(verb),
-                &HSTRING::from(path),
-                PCWSTR::null(),
-                PCWSTR::null(),
-                std::ptr::null(),
-                if self.secure {
-                    WINHTTP_FLAG_SECURE
-                } else {
-                    WINHTTP_OPEN_REQUEST_FLAGS(0)
-                },
-            ));
-            if request.0.is_null() {
-                return None;
-            }
-            if self.secure {
-                let flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA
-                    | SECURITY_FLAG_IGNORE_CERT_CN_INVALID
-                    | SECURITY_FLAG_IGNORE_CERT_DATE_INVALID
-                    | SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
-                WinHttpSetOption(
-                    Some(request.0),
-                    WINHTTP_OPTION_SECURITY_FLAGS,
-                    Some(&flags.to_ne_bytes()),
-                )
-                .ok()?;
-            }
-
-            let auth = if self.auth_header.is_empty() {
-                String::new()
-            } else {
-                format!("{}\r\n", self.auth_header)
-            };
-            let headers: Vec<u16> = format!("{auth}Content-Type: application/json\r\n")
-                .encode_utf16()
-                .collect();
-            let body_ptr = (!body.is_empty()).then(|| body.as_ptr().cast());
-            WinHttpSendRequest(
-                request.0,
-                Some(&headers),
-                body_ptr,
-                body.len() as u32,
-                body.len() as u32,
-                0,
-            )
-            .ok()?;
-            WinHttpReceiveResponse(request.0, std::ptr::null_mut()).ok()?;
-
-            let mut status = 0u32;
-            let mut len = size_of::<u32>() as u32;
-            let mut index = 0u32;
-            WinHttpQueryHeaders(
-                request.0,
-                WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                PCWSTR::null(),
-                Some((&mut status as *mut u32).cast()),
-                &mut len,
-                &mut index,
-            )
-            .ok()?;
-            let mut response = Vec::new();
-            loop {
-                let mut available = 0u32;
-                WinHttpQueryDataAvailable(request.0, &mut available).ok()?;
-                if available == 0 {
-                    break;
-                }
-                let start = response.len();
-                response.resize(start + available as usize, 0);
-                let mut read = 0u32;
-                WinHttpReadData(
-                    request.0,
-                    response[start..].as_mut_ptr().cast(),
-                    available,
-                    &mut read,
-                )
-                .ok()?;
-                response.truncate(start + read as usize);
-            }
-            Some((status, response))
-        }
+        let auth = if self.auth_header.is_empty() {
+            String::new()
+        } else {
+            format!("{}\r\n", self.auth_header)
+        };
+        http::send(&http::Request {
+            host: "127.0.0.1",
+            port: self.port,
+            tls: self.tls,
+            verb,
+            path,
+            headers: &format!("{auth}Content-Type: application/json\r\n"),
+            body,
+            timeout_ms: 2_000,
+        })
     }
 
     pub fn signed_in(&self) -> bool {

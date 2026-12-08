@@ -4,7 +4,7 @@
 
 A small Windows app for people with more than one Riot account. You save your accounts once, then switching is one click: the app closes Riot Client, signs in with the account you picked and starts the game.
 
-Everything stays on your PC. Passwords are kept in an encrypted vault and nothing is sent anywhere except to Riot Client itself.
+Everything stays on your PC. Passwords are kept in an encrypted vault and only ever go to Riot Client itself. The only other connection the app makes is to GitHub, to check for new versions.
 
 ## Features
 
@@ -13,9 +13,10 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and nothin
 - Switching is blocked while you're in queue, in champion or agent select, or in a match, so you can't get a dodge or leaver penalty by accident. This works even if you open the app in the middle of a game.
 - Encrypted vault protected by a master password, with an optional "remember on this PC".
 - Export and import: move your accounts to another PC in a single password-protected file.
-- Streamer mode hides usernames and keeps the window out of OBS, Discord and other screen capture.
+- Streamer mode hides nicknames and usernames and keeps the window out of OBS, Discord and other screen capture.
 - Tray icon with a "Choose account" menu, optional start with Windows.
 - Dark and light theme, 22 languages (every language Riot Client offers), avatars for each account.
+- Updates itself: when a new version is out, one click downloads it, checks it against the release checksum and installs it.
 
 ## Install
 

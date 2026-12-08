@@ -11,8 +11,8 @@ const RC: &str = r#"1 ICON "app.ico"
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION {commas},0
+PRODUCTVERSION {commas},0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -20,8 +20,8 @@ BEGIN
     BEGIN
       VALUE "ProductName", "Riot Account Manager"
       VALUE "FileDescription", "Riot Account Manager"
-      VALUE "FileVersion", "0.1.0"
-      VALUE "ProductVersion", "0.1.0"
+      VALUE "FileVersion", "{version}"
+      VALUE "ProductVersion", "{version}"
       VALUE "LegalCopyright", "Not endorsed by Riot Games."
     END
   END
@@ -43,7 +43,11 @@ fn main() {
     std::fs::copy("assets/app.ico", out.join("app.ico")).expect("assets/app.ico is missing");
     std::fs::copy("assets/app.manifest", out.join("app.manifest"))
         .expect("assets/app.manifest is missing");
-    std::fs::write(out.join("app.rc"), RC).expect("OUT_DIR is writable");
+    let version = std::env::var("CARGO_PKG_VERSION").expect("set by cargo");
+    let rc = RC
+        .replace("{commas}", &version.replace('.', ","))
+        .replace("{version}", &version);
+    std::fs::write(out.join("app.rc"), rc).expect("OUT_DIR is writable");
 
     let gnu = std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu");
     let (tool, args, object): (&str, &[&str], &str) = if gnu {
