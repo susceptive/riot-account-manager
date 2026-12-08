@@ -1,7 +1,7 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
 
 #define AppName "Riot Account Manager"
-#define AppVersion "0.2.1"
+#define AppVersion "0.2.2"
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"
@@ -56,12 +56,14 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-; The app asks for administrator rights itself (manifest); runascurrentuser
-; reuses the installer's elevation instead of a second UAC prompt.
-Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
+; The app's manifest requires administrator rights. CreateProcess can't start
+; it from a non-elevated (per-user) install and fails with error 740;
+; shellexec goes through ShellExecute, which shows the UAC prompt instead.
+; An elevated installer passes its rights on (runascurrentuser), so no prompt.
+Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
 ; In-app updates run this installer with /SILENT; start the new version
 ; afterwards. winget and other unattended installs use /VERYSILENT and don't.
-Filename: "{app}\{#AppExeName}"; Flags: nowait runascurrentuser; Check: StartedByUpdater
+Filename: "{app}\{#AppExeName}"; Flags: nowait shellexec runascurrentuser; Check: StartedByUpdater
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhidden; RunOnceId: "StopApp"
