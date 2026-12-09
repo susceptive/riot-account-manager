@@ -61,7 +61,7 @@
   "step_game": "Đang mở trò chơi",
   "hands_off": "Đừng chạm vào bàn phím hay chuột một chút nhé.",
   "launch_done": "Xong rồi. Chơi vui nhé!",
-  "launch_updating": "Bạn đã đăng nhập. Riot Client đang cập nhật trò chơi; hãy nhấn Chơi trong Riot Client khi cập nhật xong.",
+  "launch_updating": "Riot Client đang cập nhật trò chơi. Trò chơi sẽ tự mở khi cập nhật xong; bạn có thể đóng cửa sổ này.",
   "err_client_not_found": "Không tìm thấy Riot Client. Hãy chọn vị trí của nó trong Cài đặt.",
   "err_window_timeout": "Riot Client không mở kịp. Thử lại nhé.",
   "err_focus_lost": "Có cửa sổ khác chen vào, nên việc đăng nhập đã dừng để giữ an toàn cho mật khẩu của bạn. Thử lại nhé.",

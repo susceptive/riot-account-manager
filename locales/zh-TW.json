@@ -61,7 +61,7 @@
   "step_game": "正在啟動遊戲",
   "hands_off": "請先不要碰鍵盤和滑鼠，一下下就好。",
   "launch_done": "搞定！祝你玩得開心！",
-  "launch_updating": "已登入。Riot Client 正在更新遊戲，更新完成後請在 Riot Client 中點擊「開始遊戲」。",
+  "launch_updating": "Riot Client 正在更新遊戲。更新完成後遊戲會自動啟動，你可以關閉此視窗。",
   "err_client_not_found": "找不到 Riot Client。請在設定中選擇它的位置。",
   "err_window_timeout": "Riot Client 沒有及時開啟。請再試一次。",
   "err_focus_lost": "有其他視窗擋住了，為了保護你的密碼，已停止登入。請再試一次。",

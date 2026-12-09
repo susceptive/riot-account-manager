@@ -61,7 +61,7 @@
   "step_game": "Memulai game",
   "hands_off": "Jangan sentuh keyboard atau mouse sebentar, ya.",
   "launch_done": "Beres. Selamat bermain!",
-  "launch_updating": "Kamu sudah masuk. Riot Client sedang memperbarui game; tekan Main di Riot Client setelah selesai.",
+  "launch_updating": "Riot Client sedang memperbarui game. Game akan terbuka sendiri setelah pembaruan selesai; kamu bisa menutup jendela ini.",
   "err_client_not_found": "Riot Client tidak ditemukan. Atur lokasinya di Pengaturan.",
   "err_window_timeout": "Riot Client tidak terbuka tepat waktu. Coba lagi.",
   "err_focus_lost": "Ada jendela lain yang menghalangi, jadi proses masuk dihentikan agar kata sandimu tetap aman. Coba lagi.",

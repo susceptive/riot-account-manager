@@ -32,7 +32,7 @@ use crate::availability::{self, Availability, Snapshot};
 use crate::game_state::{self, Busy, State as GameState};
 use crate::games::{self, Game};
 use crate::i18n::{self, I18n, LANGUAGES};
-use crate::launcher::{self, Event, LaunchError, Outcome, Step};
+use crate::launcher::{self, Event, LaunchError, Step};
 use crate::platform;
 use crate::remember;
 use crate::settings::Settings;
@@ -136,7 +136,9 @@ struct Editor {
 
 enum LaunchState {
     Running(Step),
-    Done(Instant, Outcome),
+    /// Signed in, waiting for Riot Client to finish updating the game.
+    Updating,
+    Done(Instant),
     Failed(LaunchError),
 }
 
@@ -202,7 +204,10 @@ fn launch_error(tr: &I18n, e: &LaunchError) -> String {
         LaunchError::FocusLost => tr.t("err_focus_lost").into(),
         LaunchError::LoginFailed => tr.t("err_login_failed").into(),
         LaunchError::NeedsAdmin => tr.t("err_needs_admin").into(),
-        LaunchError::GameLaunchFailed => tr.t("err_game_launch_failed").into(),
+        // `Superseded` never reaches a dialog; it maps here for completeness.
+        LaunchError::GameLaunchFailed | LaunchError::Superseded => {
+            tr.t("err_game_launch_failed").into()
+        }
         LaunchError::Other(d) => tr.tf("err_launch_other", &[("detail", d)]),
     }
 }
@@ -567,8 +572,14 @@ impl App {
             while let Some(ev) = view.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
                 match ev {
                     Event::Step(s) => view.state = LaunchState::Running(s),
-                    Event::Done(outcome) => {
-                        view.state = LaunchState::Done(Instant::now(), outcome);
+                    Event::Updating => {
+                        // Signed in: the account is in use even if the dialog
+                        // is closed before the update finishes.
+                        view.state = LaunchState::Updating;
+                        finished = Some(view.account_id);
+                    }
+                    Event::Done => {
+                        view.state = LaunchState::Done(Instant::now());
                         view.rx = None;
                         finished = Some(view.account_id);
                     }
@@ -578,8 +589,7 @@ impl App {
                     }
                 }
             }
-            // An update notice stays until closed so it can be read.
-            if let LaunchState::Done(at, Outcome::Started) = view.state {
+            if let LaunchState::Done(at) = view.state {
                 if at.elapsed() > Duration::from_secs(3) {
                     self.launch = None;
                 } else {

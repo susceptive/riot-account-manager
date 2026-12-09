@@ -5,8 +5,8 @@
 //! 3. Start Riot Client with `--launch-product`.
 //! 4. Find the sign-in form via UI Automation and type the credentials.
 //! 5. Confirm sign-in through the client's local API.
-//! 6. Start the game through the same API unless it is already starting, or
-//!    leave it to the player while Riot Client is updating it.
+//! 6. Start the game through the same API unless it is already starting; if
+//!    Riot Client is updating it, wait for the update and start it then.
 //!
 //! Keys are only sent while the Riot Client window is in the foreground; if
 //! focus moves elsewhere, sign-in aborts so the password can't land in another
@@ -14,6 +14,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -52,6 +53,8 @@ const LAUNCH_API_TIMEOUT: Duration = Duration::from_secs(45);
 /// settle before pressing "Play" without knowing it.
 const PATCH_SETTLE: Duration = Duration::from_secs(15);
 const POLL: Duration = Duration::from_millis(400);
+/// Patch state polling while Riot Client updates the game.
+const UPDATE_POLL: Duration = Duration::from_secs(2);
 /// Sign-in restarts this many times if another window takes the foreground.
 const FOCUS_ATTEMPTS: u32 = 5;
 
@@ -96,21 +99,18 @@ pub enum LaunchError {
     NeedsAdmin,
     /// Signed in, but the client never accepted the launch request.
     GameLaunchFailed,
+    /// A newer launch started while this one waited for a game update; its
+    /// dialog is gone, so this is never shown.
+    Superseded,
     Other(String),
-}
-
-/// How a successful run ended.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Outcome {
-    Started,
-    /// Signed in, but Riot Client is updating (or installing) the game, so
-    /// "Play" is left to the player: pressing it mid-update interrupts the patch.
-    Updating,
 }
 
 pub enum Event {
     Step(Step),
-    Done(Outcome),
+    /// Signed in; Riot Client is updating the game, which starts once the
+    /// update finishes. The run goes on without the dialog if it is closed.
+    Updating,
+    Done,
     Failed(LaunchError),
 }
 
@@ -143,16 +143,21 @@ pub fn resolve_client(override_path: Option<&str>) -> Option<PathBuf> {
     }
 }
 
+/// Bumped by every [`spawn`]: a run still waiting for a game update stops
+/// instead of pressing "Play" over a newer one.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
 pub fn spawn(req: Request, notify: impl Fn() + Send + 'static) -> Receiver<Event> {
+    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let progress = Progress {
             tx,
             notify: &notify,
         };
-        let result = run(&req, &progress);
+        let result = run(&req, &progress, generation);
         progress.send(match result {
-            Ok(outcome) => Event::Done(outcome),
+            Ok(()) => Event::Done,
             Err(e) => Event::Failed(e),
         });
     });
@@ -212,7 +217,7 @@ fn forget_riot_session() {
     }
 }
 
-fn run(req: &Request, p: &Progress) -> Result<Outcome, LaunchError> {
+fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> {
     if let Some(busy) = game_state::detect() {
         return Err(LaunchError::Busy(busy));
     }
@@ -300,33 +305,105 @@ fn run(req: &Request, p: &Progress) -> Result<Outcome, LaunchError> {
     };
     // `--launch-product` may already be starting it.
     if wait_until(AUTO_LAUNCH_GRACE, || running().then_some(())).is_some() {
-        return Ok(Outcome::Started);
+        return Ok(());
     }
     // Otherwise press "Play" through the API, but never while the game is being
-    // patched: every request is another press, and pressing during an update
-    // breaks it. A client that never reports a settled patch state is pressed
-    // after `PATCH_SETTLE` anyway.
-    let settle_until = Instant::now() + PATCH_SETTLE;
-    wait_until(LAUNCH_API_TIMEOUT, || {
+    // patched (see `PlayGate`).
+    let mut gate = PlayGate::new(Instant::now());
+    loop {
         if running() {
-            return Some(Outcome::Started);
+            return Ok(());
         }
-        let api = RiotApi::from_lockfile()?;
+        if GENERATION.load(Ordering::SeqCst) != generation {
+            return Err(LaunchError::Superseded);
+        }
+        if process::pids_named(RIOT_CLIENT_PROCESSES).is_empty() {
+            return Err(LaunchError::GameLaunchFailed);
+        }
+        let api = RiotApi::from_lockfile();
         let patch = api
-            .patch_state(req.game.product, req.game.patchline)
+            .as_ref()
+            .and_then(|a| a.patch_state(req.game.product, req.game.patchline))
             .as_deref()
             .and_then(availability::from_patch_state);
+        match gate.next(patch, Instant::now()) {
+            Play::Wait => {}
+            Play::UpdateStarted => p.send(Event::Updating),
+            Play::Press { last } => {
+                if api.is_some_and(|a| a.launch_product(req.game.product, req.game.patchline)) {
+                    return Ok(());
+                }
+                if last {
+                    return Err(LaunchError::GameLaunchFailed);
+                }
+            }
+        }
+        std::thread::sleep(if gate.updating { UPDATE_POLL } else { POLL });
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Play {
+    Wait,
+    /// Riot Client began updating the game; reported once.
+    UpdateStarted,
+    /// Press "Play"; `last` when the launch request window has run out.
+    Press {
+        last: bool,
+    },
+}
+
+/// When to press "Play". Every launch request is another press, and pressing
+/// while the game is being patched breaks the update, so an update is waited
+/// out however long it takes. A client that never reports a settled patch
+/// state is pressed after `PATCH_SETTLE` anyway, but not right after an update.
+struct PlayGate {
+    settle_until: Instant,
+    updating: bool,
+    /// From when to press and until when; fixed once the game is up to date.
+    press_window: Option<(Instant, Instant)>,
+}
+
+impl PlayGate {
+    fn new(now: Instant) -> Self {
+        Self {
+            settle_until: now + PATCH_SETTLE,
+            updating: false,
+            press_window: None,
+        }
+    }
+
+    /// `patch` is the game's settled patch state, `None` while unknown.
+    fn next(&mut self, patch: Option<Availability>, now: Instant) -> Play {
         match patch {
             Some(Availability::NeedsUpdate | Availability::NotInstalled) => {
-                Some(Outcome::Updating)
+                if self.updating {
+                    Play::Wait
+                } else {
+                    self.updating = true;
+                    Play::UpdateStarted
+                }
             }
-            None if Instant::now() < settle_until => None,
-            _ => api
-                .launch_product(req.game.product, req.game.patchline)
-                .then_some(Outcome::Started),
+            None if self.updating || now < self.settle_until => Play::Wait,
+            _ => {
+                let updating = self.updating;
+                let (from, until) = *self.press_window.get_or_insert_with(|| {
+                    // Fresh from an update, the client may start the game itself.
+                    let from = if updating {
+                        now + AUTO_LAUNCH_GRACE
+                    } else {
+                        now
+                    };
+                    (from, from + LAUNCH_API_TIMEOUT)
+                });
+                if now < from {
+                    Play::Wait
+                } else {
+                    Play::Press { last: now >= until }
+                }
+            }
         }
-    })
-    .ok_or(LaunchError::GameLaunchFailed)
+    }
 }
 
 /// Vanguard (anti-cheat) has to keep running; restarting it needs a reboot.
@@ -405,4 +482,53 @@ fn sign_in_blind(hwnd: HWND, req: &Request) -> Result<(), LaunchError> {
     type_guarded(hwnd, None, &req.password)?;
     input::enter();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const READY: Option<Availability> = Some(Availability::Ready);
+    const UPDATE: Option<Availability> = Some(Availability::NeedsUpdate);
+
+    #[test]
+    fn up_to_date_game_is_pressed_right_away() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(READY, t), Play::Press { last: false });
+        let end = t + LAUNCH_API_TIMEOUT;
+        assert_eq!(gate.next(READY, end), Play::Press { last: true });
+    }
+
+    #[test]
+    fn update_is_waited_out_then_pressed() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(UPDATE, t), Play::UpdateStarted);
+        // Hours of patching, with transient states in between: never pressed.
+        let hour = Duration::from_secs(3600);
+        assert_eq!(gate.next(UPDATE, t + hour), Play::Wait);
+        assert_eq!(gate.next(None, t + hour * 2), Play::Wait);
+        assert_eq!(gate.next(UPDATE, t + hour * 2), Play::Wait);
+        // Up to date: the client gets a moment to start the game itself, then one press.
+        let done = t + hour * 3;
+        assert_eq!(gate.next(READY, done), Play::Wait);
+        assert_eq!(
+            gate.next(READY, done + AUTO_LAUNCH_GRACE),
+            Play::Press { last: false }
+        );
+        let end = done + AUTO_LAUNCH_GRACE + LAUNCH_API_TIMEOUT;
+        assert_eq!(gate.next(READY, end), Play::Press { last: true });
+    }
+
+    #[test]
+    fn unknown_patch_state_is_pressed_after_settling() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(None, t), Play::Wait);
+        assert_eq!(
+            gate.next(None, t + PATCH_SETTLE),
+            Play::Press { last: false }
+        );
+    }
 }

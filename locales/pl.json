@@ -61,7 +61,7 @@
   "step_game": "Uruchamianie gry",
   "hands_off": "Przez chwilę nie dotykaj klawiatury ani myszy.",
   "launch_done": "Gotowe. Miłej zabawy!",
-  "launch_updating": "Zalogowano. Riot Client aktualizuje grę; po zakończeniu kliknij Graj w Riot Client.",
+  "launch_updating": "Riot Client aktualizuje grę. Po zakończeniu aktualizacji gra uruchomi się sama; możesz zamknąć to okno.",
   "err_client_not_found": "Nie znaleziono Riot Client. Wskaż jego lokalizację w Ustawieniach.",
   "err_window_timeout": "Riot Client nie otworzył się na czas. Spróbuj ponownie.",
   "err_focus_lost": "Przeszkodziło inne okno, więc logowanie zostało zatrzymane, żeby chronić twoje hasło. Spróbuj ponownie.",

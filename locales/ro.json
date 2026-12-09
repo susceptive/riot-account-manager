@@ -61,7 +61,7 @@
   "step_game": "Se pornește jocul",
   "hands_off": "Te rugăm să nu atingi tastatura sau mouse-ul pentru o clipă.",
   "launch_done": "Gata. Distracție plăcută!",
-  "launch_updating": "Te-ai conectat. Riot Client actualizează jocul; apasă Joacă în Riot Client după ce termină.",
+  "launch_updating": "Riot Client actualizează jocul. Acesta va porni singur după ce se termină actualizarea; poți închide această fereastră.",
   "err_client_not_found": "Riot Client nu a fost găsit. Setează-i locația în Setări.",
   "err_window_timeout": "Riot Client nu s-a deschis la timp. Încearcă din nou.",
   "err_focus_lost": "O altă fereastră a încurcat lucrurile, așa că am oprit conectarea ca să-ți protejăm parola. Încearcă din nou.",

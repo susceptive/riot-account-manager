@@ -61,7 +61,7 @@
   "step_game": "Iniciando o jogo",
   "hands_off": "Não toque no teclado nem no mouse por um momento.",
   "launch_done": "Tudo pronto. Divirta-se!",
-  "launch_updating": "Você entrou. O Riot Client está atualizando o jogo; clique em Jogar no Riot Client quando terminar.",
+  "launch_updating": "O Riot Client está atualizando o jogo. Ele vai abrir sozinho quando a atualização terminar; você pode fechar esta janela.",
   "err_client_not_found": "O Riot Client não foi encontrado. Defina o local dele nas Configurações.",
   "err_window_timeout": "O Riot Client não abriu a tempo. Tente de novo.",
   "err_focus_lost": "Outra janela atrapalhou, então o login foi interrompido para proteger sua senha. Tente de novo.",
