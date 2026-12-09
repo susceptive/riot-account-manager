@@ -131,8 +131,15 @@ impl App {
                 ui.add_space(10.0);
                 match &view.state {
                     LaunchState::Running(_) => callout(ui, Icon::Info, tr.t("hands_off"), WARNING),
-                    LaunchState::Done(_) => {
-                        callout(ui, Icon::Check, tr.t("launch_done"), SUCCESS);
+                    LaunchState::Done(_, outcome) => {
+                        match outcome {
+                            Outcome::Started => {
+                                callout(ui, Icon::Check, tr.t("launch_done"), SUCCESS)
+                            }
+                            Outcome::Updating => {
+                                callout(ui, Icon::Info, tr.t("launch_updating"), WARNING)
+                            }
+                        }
                         ui.add_space(6.0);
                         close =
                             secondary_button(ui, tr.t("close"), ui.available_width(), CONTROL_H)

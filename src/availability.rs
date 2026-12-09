@@ -65,17 +65,22 @@ fn from_metadata(game: &Game) -> Availability {
     }
 }
 
-fn check(game: &Game, api: Option<&RiotApi>) -> Availability {
-    match api
-        .and_then(|a| a.patch_state(game.product, game.patchline))
-        .as_deref()
-    {
-        Some("UpToDate") => Availability::Ready,
-        Some("NotInstalled") => Availability::NotInstalled,
-        // Transient states say nothing about the installed build.
-        None | Some("CheckingForUpdate" | "Initializing" | "Unknown") => from_metadata(game),
-        Some(_) => Availability::NeedsUpdate,
+/// Riot Client patch state -> availability; `None` for transient states that
+/// say nothing about the installed build.
+pub fn from_patch_state(state: &str) -> Option<Availability> {
+    match state {
+        "UpToDate" => Some(Availability::Ready),
+        "NotInstalled" => Some(Availability::NotInstalled),
+        "CheckingForUpdate" | "Initializing" | "Unknown" => None,
+        _ => Some(Availability::NeedsUpdate),
     }
+}
+
+fn check(game: &Game, api: Option<&RiotApi>) -> Availability {
+    api.and_then(|a| a.patch_state(game.product, game.patchline))
+        .as_deref()
+        .and_then(from_patch_state)
+        .unwrap_or_else(|| from_metadata(game))
 }
 
 pub fn snapshot() -> Snapshot {

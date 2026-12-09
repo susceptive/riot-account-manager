@@ -32,7 +32,7 @@ use crate::availability::{self, Availability, Snapshot};
 use crate::game_state::{self, Busy, State as GameState};
 use crate::games::{self, Game};
 use crate::i18n::{self, I18n, LANGUAGES};
-use crate::launcher::{self, Event, LaunchError, Step};
+use crate::launcher::{self, Event, LaunchError, Outcome, Step};
 use crate::platform;
 use crate::remember;
 use crate::settings::Settings;
@@ -136,7 +136,7 @@ struct Editor {
 
 enum LaunchState {
     Running(Step),
-    Done(Instant),
+    Done(Instant, Outcome),
     Failed(LaunchError),
 }
 
@@ -567,8 +567,8 @@ impl App {
             while let Some(ev) = view.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
                 match ev {
                     Event::Step(s) => view.state = LaunchState::Running(s),
-                    Event::Done => {
-                        view.state = LaunchState::Done(Instant::now());
+                    Event::Done(outcome) => {
+                        view.state = LaunchState::Done(Instant::now(), outcome);
                         view.rx = None;
                         finished = Some(view.account_id);
                     }
@@ -578,7 +578,8 @@ impl App {
                     }
                 }
             }
-            if let LaunchState::Done(at) = view.state {
+            // An update notice stays until closed so it can be read.
+            if let LaunchState::Done(at, Outcome::Started) = view.state {
                 if at.elapsed() > Duration::from_secs(3) {
                     self.launch = None;
                 } else {

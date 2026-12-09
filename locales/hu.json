@@ -61,6 +61,7 @@
   "step_game": "Játék indítása",
   "hands_off": "Egy pillanatig ne nyúlj a billentyűzethez és az egérhez.",
   "launch_done": "Kész. Jó szórakozást!",
+  "launch_updating": "Bejelentkeztél. A Riot Client frissíti a játékot; ha végzett, kattints a Játék gombra a Riot Clientben.",
   "err_client_not_found": "A Riot Client nem található. Add meg a helyét a Beállításokban.",
   "err_window_timeout": "A Riot Client nem nyílt meg időben. Próbáld újra.",
   "err_focus_lost": "Egy másik ablak útba került, ezért a bejelentkezés leállt, hogy a jelszavad biztonságban maradjon. Próbáld újra.",

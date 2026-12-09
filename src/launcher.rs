@@ -5,7 +5,8 @@
 //! 3. Start Riot Client with `--launch-product`.
 //! 4. Find the sign-in form via UI Automation and type the credentials.
 //! 5. Confirm sign-in through the client's local API.
-//! 6. Start the game through the same API unless it is already starting.
+//! 6. Start the game through the same API unless it is already starting, or
+//!    leave it to the player while Riot Client is updating it.
 //!
 //! Keys are only sent while the Riot Client window is in the foreground; if
 //! focus moves elsewhere, sign-in aborts so the password can't land in another
@@ -19,7 +20,7 @@ use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
 use zeroize::Zeroizing;
 
-use crate::availability;
+use crate::availability::{self, Availability};
 use crate::game_state::{self, Busy};
 use crate::games::{GAMES, Game};
 use crate::platform::uia::{Automation, ComGuard, LoginFields, focus};
@@ -47,6 +48,9 @@ const WRONG_PASSWORD_AFTER: Duration = Duration::from_secs(20);
 const AUTO_LAUNCH_GRACE: Duration = Duration::from_secs(6);
 /// Keep asking the client to launch while it finishes loading.
 const LAUNCH_API_TIMEOUT: Duration = Duration::from_secs(45);
+/// Wait this long for a transient patch state (`CheckingForUpdate`, ...) to
+/// settle before pressing "Play" without knowing it.
+const PATCH_SETTLE: Duration = Duration::from_secs(15);
 const POLL: Duration = Duration::from_millis(400);
 /// Sign-in restarts this many times if another window takes the foreground.
 const FOCUS_ATTEMPTS: u32 = 5;
@@ -95,9 +99,18 @@ pub enum LaunchError {
     Other(String),
 }
 
+/// How a successful run ended.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Outcome {
+    Started,
+    /// Signed in, but Riot Client is updating (or installing) the game, so
+    /// "Play" is left to the player: pressing it mid-update interrupts the patch.
+    Updating,
+}
+
 pub enum Event {
     Step(Step),
-    Done,
+    Done(Outcome),
     Failed(LaunchError),
 }
 
@@ -139,7 +152,7 @@ pub fn spawn(req: Request, notify: impl Fn() + Send + 'static) -> Receiver<Event
         };
         let result = run(&req, &progress);
         progress.send(match result {
-            Ok(()) => Event::Done,
+            Ok(outcome) => Event::Done(outcome),
             Err(e) => Event::Failed(e),
         });
     });
@@ -199,7 +212,7 @@ fn forget_riot_session() {
     }
 }
 
-fn run(req: &Request, p: &Progress) -> Result<(), LaunchError> {
+fn run(req: &Request, p: &Progress) -> Result<Outcome, LaunchError> {
     if let Some(busy) = game_state::detect() {
         return Err(LaunchError::Busy(busy));
     }
@@ -282,22 +295,38 @@ fn run(req: &Request, p: &Progress) -> Result<(), LaunchError> {
 
     p.step(Step::Game);
     let running = || {
-        (process::first_running(req.game.client_processes).is_some()
-            || window::has_window(&process::pids_named(req.game.game_processes)))
-        .then_some(())
+        process::first_running(req.game.client_processes).is_some()
+            || window::has_window(&process::pids_named(req.game.game_processes))
     };
-    // `--launch-product` may already be starting it; otherwise press "Play" through the API.
-    if wait_until(AUTO_LAUNCH_GRACE, running).is_none() {
-        let launched = wait_until(LAUNCH_API_TIMEOUT, || {
-            RiotApi::from_lockfile()
-                .is_some_and(|api| api.launch_product(req.game.product, req.game.patchline))
-                .then_some(())
-        });
-        if launched.is_none() {
-            return Err(LaunchError::GameLaunchFailed);
-        }
+    // `--launch-product` may already be starting it.
+    if wait_until(AUTO_LAUNCH_GRACE, || running().then_some(())).is_some() {
+        return Ok(Outcome::Started);
     }
-    Ok(())
+    // Otherwise press "Play" through the API, but never while the game is being
+    // patched: every request is another press, and pressing during an update
+    // breaks it. A client that never reports a settled patch state is pressed
+    // after `PATCH_SETTLE` anyway.
+    let settle_until = Instant::now() + PATCH_SETTLE;
+    wait_until(LAUNCH_API_TIMEOUT, || {
+        if running() {
+            return Some(Outcome::Started);
+        }
+        let api = RiotApi::from_lockfile()?;
+        let patch = api
+            .patch_state(req.game.product, req.game.patchline)
+            .as_deref()
+            .and_then(availability::from_patch_state);
+        match patch {
+            Some(Availability::NeedsUpdate | Availability::NotInstalled) => {
+                Some(Outcome::Updating)
+            }
+            None if Instant::now() < settle_until => None,
+            _ => api
+                .launch_product(req.game.product, req.game.patchline)
+                .then_some(Outcome::Started),
+        }
+    })
+    .ok_or(LaunchError::GameLaunchFailed)
 }
 
 /// Vanguard (anti-cheat) has to keep running; restarting it needs a reboot.

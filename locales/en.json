@@ -61,6 +61,7 @@
   "step_game": "Starting the game",
   "hands_off": "Please don't touch your keyboard or mouse for a moment.",
   "launch_done": "All set. Have fun!",
+  "launch_updating": "You're signed in. Riot Client is updating the game; press Play in Riot Client once it finishes.",
   "err_client_not_found": "Riot Client wasn't found. Set its location in Settings.",
   "err_window_timeout": "Riot Client didn't open in time. Try again.",
   "err_focus_lost": "Another window got in the way, so sign-in stopped to keep your password safe. Try again.",

@@ -61,6 +61,7 @@
   "step_game": "正在启动游戏",
   "hands_off": "请先别碰键盘和鼠标，一会儿就好。",
   "launch_done": "搞定！玩得开心！",
+  "launch_updating": "已登录。Riot Client 正在更新游戏，更新完成后请在 Riot Client 中点击“开始游戏”。",
   "err_client_not_found": "找不到 Riot Client。请在设置里选择它的位置。",
   "err_window_timeout": "Riot Client 没有及时打开。请再试一次。",
   "err_focus_lost": "有别的窗口挡住了，为了保护你的密码，登录已停止。请再试一次。",

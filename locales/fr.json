@@ -61,6 +61,7 @@
   "step_game": "Lancement du jeu",
   "hands_off": "Ne touchez pas au clavier ni à la souris pendant un instant.",
   "launch_done": "C'est prêt. Amusez-vous bien !",
+  "launch_updating": "Vous êtes connecté. Riot Client met à jour le jeu ; cliquez sur Jouer dans Riot Client une fois la mise à jour terminée.",
   "err_client_not_found": "Riot Client est introuvable. Indiquez où il se trouve dans les Paramètres.",
   "err_window_timeout": "Riot Client ne s'est pas ouvert à temps. Réessayez.",
   "err_focus_lost": "Une autre fenêtre a gêné la connexion. Elle a été arrêtée pour protéger votre mot de passe. Réessayez.",

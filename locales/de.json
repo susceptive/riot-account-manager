@@ -61,6 +61,7 @@
   "step_game": "Spiel wird gestartet",
   "hands_off": "Bitte fass Tastatur und Maus kurz nicht an.",
   "launch_done": "Alles bereit. Viel Spaß!",
+  "launch_updating": "Du bist angemeldet. Riot Client aktualisiert das Spiel; klicke nach dem Update in Riot Client auf Spielen.",
   "err_client_not_found": "Riot Client wurde nicht gefunden. Leg den Speicherort in den Einstellungen fest.",
   "err_window_timeout": "Riot Client hat sich nicht rechtzeitig geöffnet. Versuch es noch mal.",
   "err_focus_lost": "Ein anderes Fenster ist dazwischengekommen. Die Anmeldung wurde gestoppt, damit dein Passwort sicher bleibt. Versuch es noch mal.",

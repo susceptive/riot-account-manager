@@ -61,6 +61,7 @@
   "step_game": "ゲームを起動しています",
   "hands_off": "少しの間、キーボードとマウスにさわらないでください。",
   "launch_done": "準備完了！楽しんでください！",
+  "launch_updating": "サインインしました。Riot Clientがゲームをアップデート中です。完了したらRiot Clientで「プレイ」を押してください。",
   "err_client_not_found": "Riot Clientが見つかりません。設定で場所を選んでください。",
   "err_window_timeout": "Riot Clientが時間内に開きませんでした。もう一度試してください。",
   "err_focus_lost": "ほかのウィンドウがじゃまをしたので、パスワードを守るためにサインインを止めました。もう一度試してください。",

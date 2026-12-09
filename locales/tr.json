@@ -61,6 +61,7 @@
   "step_game": "Oyun başlatılıyor",
   "hands_off": "Lütfen bir süre klavyeye ve fareye dokunma.",
   "launch_done": "Her şey hazır. İyi eğlenceler!",
+  "launch_updating": "Giriş yapıldı. Riot Client oyunu güncelliyor; bitince Riot Client'ta Oyna'ya bas.",
   "err_client_not_found": "Riot Client bulunamadı. Yerini Ayarlar'dan seç.",
   "err_window_timeout": "Riot Client zamanında açılmadı. Tekrar dene.",
   "err_focus_lost": "Başka bir pencere araya girdi. Şifren güvende kalsın diye giriş durduruldu. Tekrar dene.",
