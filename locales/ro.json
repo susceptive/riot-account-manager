@@ -127,6 +127,7 @@
   "busy_select": "Ești la selecția din {game}. Poți schimba contul după meci.",
   "busy_in_game": "Ești într-un meci {game}. Poți schimba contul după ce se termină.",
   "busy_game_open": "{game} este deschis. Închide jocul ca să schimbi contul.",
+  "busy_updating": "{game} se actualizează. Poți schimba contul după ce se termină actualizarea.",
   "choose_avatar": "Alege avatarul",
   "checking_game": "Se verifică dacă ești în coadă sau în meci…",
 

@@ -11,6 +11,7 @@
 //!   phase, lobby state, Idle -> Gameplay session changes).
 //! - Legends of Runeterra: its documented local game client API.
 //! - Any game: Riot Client's product session phase; `Gameplay` means a match.
+//! - Riot Client updating a game (or itself): closing it would cut the update off.
 //!
 //! A game that is open but reports nothing readable counts as busy.
 
@@ -37,12 +38,18 @@ pub enum Busy {
     InGame(&'static str),
     /// Game is open but doesn't say which screen it's on.
     GameOpen(&'static str),
+    /// Riot Client is downloading or installing an update.
+    Updating(&'static str),
 }
 
 impl Busy {
     pub fn game(self) -> &'static str {
         match self {
-            Self::Queue(g) | Self::Select(g) | Self::InGame(g) | Self::GameOpen(g) => g,
+            Self::Queue(g)
+            | Self::Select(g)
+            | Self::InGame(g)
+            | Self::GameOpen(g)
+            | Self::Updating(g) => g,
         }
     }
 
@@ -53,6 +60,7 @@ impl Busy {
             Self::Select(_) => "busy_select",
             Self::InGame(_) => "busy_in_game",
             Self::GameOpen(_) => "busy_game_open",
+            Self::Updating(_) => "busy_updating",
         }
     }
 }
@@ -297,6 +305,20 @@ fn open_game_state(game: &'static Game) -> Option<Busy> {
     }
 }
 
+/// The game Riot Client is patching, or Riot Client itself when the update
+/// isn't one of ours.
+fn updating() -> Option<Busy> {
+    let products = RiotApi::from_lockfile()?.active_updates()?;
+    if products.is_empty() {
+        return None;
+    }
+    let game = products
+        .iter()
+        .find_map(|p| GAMES.iter().find(|g| g.product == p))
+        .map_or("Riot Client", |g| g.name);
+    Some(Busy::Updating(game))
+}
+
 /// `None` when switching accounts is safe.
 pub fn detect() -> Option<Busy> {
     let procs = process::list();
@@ -326,6 +348,7 @@ pub fn detect() -> Option<Busy> {
         .iter()
         .filter(|g| g.name != LEAGUE && game_open(g, &procs))
         .find_map(open_game_state)
+        .or_else(updating)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -179,4 +179,19 @@ impl RiotApi {
         let json = self.get_json(&path)?;
         json.get("state")?.as_str().map(str::to_owned)
     }
+
+    /// `productId` of every product Riot Client is downloading or installing
+    /// right now (empty string for an entry without one); empty when idle.
+    pub fn active_updates(&self) -> Option<Vec<String>> {
+        let list = self.get_json("/patch-proxy/v1/active-updates")?;
+        Some(
+            list.as_array()?
+                .iter()
+                .map(|k| {
+                    let id = k.get("productId").and_then(|v| v.as_str());
+                    id.unwrap_or_default().to_owned()
+                })
+                .collect(),
+        )
+    }
 }

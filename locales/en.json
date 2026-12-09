@@ -127,6 +127,7 @@
   "busy_select": "You're in {game} champion select. You can switch accounts once the match is over.",
   "busy_in_game": "You're in a {game} match. You can switch accounts once it's over.",
   "busy_game_open": "{game} is open. Close the game to switch accounts.",
+  "busy_updating": "{game} is updating. You can switch accounts once the update finishes.",
   "choose_avatar": "Choose avatar",
   "checking_game": "Checking whether you're in a queue or match…",
 

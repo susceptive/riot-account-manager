@@ -127,6 +127,7 @@
   "busy_select": "你正在{game}的英雄选择中。比赛结束后才能切换账户。",
   "busy_in_game": "你正在{game}的比赛中。比赛结束后才能切换账户。",
   "busy_game_open": "{game}已打开。关闭游戏后才能切换账户。",
+  "busy_updating": "{game}正在更新。更新完成后才能切换账户。",
   "choose_avatar": "选择头像",
   "checking_game": "正在检查你是否在队列或比赛中…",
 

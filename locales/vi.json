@@ -127,6 +127,7 @@
   "busy_select": "Bạn đang ở màn hình chọn tướng {game}. Có thể đổi tài khoản khi trận đấu kết thúc.",
   "busy_in_game": "Bạn đang trong trận {game}. Có thể đổi tài khoản khi trận kết thúc.",
   "busy_game_open": "{game} đang mở. Đóng trò chơi để đổi tài khoản.",
+  "busy_updating": "{game} đang cập nhật. Có thể đổi tài khoản khi cập nhật xong.",
   "choose_avatar": "Chọn ảnh đại diện",
   "checking_game": "Đang kiểm tra bạn có đang trong hàng chờ hoặc trận đấu không…",
 

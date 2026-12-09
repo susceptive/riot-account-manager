@@ -127,6 +127,7 @@
   "busy_select": "Du bist in der {game}-Auswahlphase. Nach dem Match kannst du das Konto wechseln.",
   "busy_in_game": "Du bist in einem {game}-Match. Danach kannst du das Konto wechseln.",
   "busy_game_open": "{game} ist geöffnet. Schließ das Spiel, um das Konto zu wechseln.",
+  "busy_updating": "{game} wird aktualisiert. Nach dem Update kannst du das Konto wechseln.",
   "choose_avatar": "Avatar wählen",
   "checking_game": "Prüfe, ob du in einer Warteschlange oder einem Match bist …",
 

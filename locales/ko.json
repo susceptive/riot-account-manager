@@ -127,6 +127,7 @@
   "busy_select": "{game} 챔피언 선택 중이에요. 경기가 끝나면 계정을 바꿀 수 있어요.",
   "busy_in_game": "{game} 경기 중이에요. 경기가 끝나면 계정을 바꿀 수 있어요.",
   "busy_game_open": "{game}이(가) 열려 있어요. 계정을 바꾸려면 게임을 닫으세요.",
+  "busy_updating": "{game} 업데이트 중이에요. 업데이트가 끝나면 계정을 바꿀 수 있어요.",
   "choose_avatar": "아바타 선택",
   "checking_game": "대기열이나 경기 중인지 확인하는 중…",
 

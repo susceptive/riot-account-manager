@@ -127,6 +127,7 @@
   "busy_select": "A(z) {game} hősválasztásában vagy. A meccs után válthatsz fiókot.",
   "busy_in_game": "{game} meccsben vagy. A meccs után válthatsz fiókot.",
   "busy_game_open": "A(z) {game} meg van nyitva. Fiókváltáshoz zárd be a játékot.",
+  "busy_updating": "A(z) {game} frissül. A frissítés után válthatsz fiókot.",
   "choose_avatar": "Avatar kiválasztása",
   "checking_game": "Ellenőrzés: sorban vagy meccsben vagy-e…",
 

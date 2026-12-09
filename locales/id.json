@@ -127,6 +127,7 @@
   "busy_select": "Kamu sedang di layar pemilihan {game}. Kamu bisa ganti akun setelah pertandingan selesai.",
   "busy_in_game": "Kamu sedang dalam pertandingan {game}. Kamu bisa ganti akun setelah selesai.",
   "busy_game_open": "{game} sedang terbuka. Tutup game untuk ganti akun.",
+  "busy_updating": "{game} sedang diperbarui. Kamu bisa ganti akun setelah pembaruan selesai.",
   "choose_avatar": "Pilih avatar",
   "checking_game": "Memeriksa apakah kamu sedang dalam antrean atau pertandingan…",
 

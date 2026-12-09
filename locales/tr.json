@@ -127,6 +127,7 @@
   "busy_select": "{game} seçim ekranındasın. Maç bitince hesap değiştirebilirsin.",
   "busy_in_game": "{game} maçındasın. Maç bitince hesap değiştirebilirsin.",
   "busy_game_open": "{game} açık. Hesap değiştirmek için önce oyunu kapat.",
+  "busy_updating": "{game} güncelleniyor. Güncelleme bitince hesap değiştirebilirsin.",
   "choose_avatar": "Avatar seç",
   "checking_game": "Sırada ya da maçta olup olmadığın kontrol ediliyor…",
 

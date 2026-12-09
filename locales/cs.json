@@ -127,6 +127,7 @@
   "busy_select": "Jsi ve výběru šampionů {game}. Účet můžeš změnit po skončení zápasu.",
   "busy_in_game": "Hraješ zápas {game}. Účet můžeš změnit po jeho skončení.",
   "busy_game_open": "{game} je otevřená. Pro změnu účtu hru zavři.",
+  "busy_updating": "{game} se aktualizuje. Účet můžeš změnit po dokončení aktualizace.",
   "choose_avatar": "Vybrat avatar",
   "checking_game": "Kontroluji, jestli jsi ve frontě nebo v zápase…",
 

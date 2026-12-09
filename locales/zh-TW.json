@@ -127,6 +127,7 @@
   "busy_select": "你正在{game}的英雄選擇中。對戰結束後才能切換帳號。",
   "busy_in_game": "你正在{game}的對戰中。對戰結束後才能切換帳號。",
   "busy_game_open": "{game}已開啟。關閉遊戲後才能切換帳號。",
+  "busy_updating": "{game}正在更新。更新完成後才能切換帳號。",
   "choose_avatar": "選擇頭像",
   "checking_game": "正在檢查你是否在佇列或對戰中…",
 

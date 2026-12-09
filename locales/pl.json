@@ -127,6 +127,7 @@
   "busy_select": "Jesteś w wyborze bohaterów {game}. Konto zmienisz po zakończeniu meczu.",
   "busy_in_game": "Jesteś w meczu {game}. Konto zmienisz po jego zakończeniu.",
   "busy_game_open": "{game} jest otwarta. Zamknij grę, aby zmienić konto.",
+  "busy_updating": "{game} jest aktualizowana. Konto zmienisz po zakończeniu aktualizacji.",
   "choose_avatar": "Wybierz awatar",
   "checking_game": "Sprawdzanie, czy jesteś w kolejce lub meczu…",
 

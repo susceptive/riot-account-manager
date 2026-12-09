@@ -127,6 +127,7 @@
   "busy_select": "Vous êtes en sélection sur {game}. Vous pourrez changer de compte après la partie.",
   "busy_in_game": "Vous êtes en partie sur {game}. Vous pourrez changer de compte une fois terminée.",
   "busy_game_open": "{game} est ouvert. Fermez le jeu pour changer de compte.",
+  "busy_updating": "{game} est en cours de mise à jour. Vous pourrez changer de compte une fois la mise à jour terminée.",
   "choose_avatar": "Choisir un avatar",
   "checking_game": "Vérification : file d’attente ou partie en cours…",
 
