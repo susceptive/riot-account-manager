@@ -1,7 +1,7 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
 
 #define AppName "Riot Account Manager"
-#define AppVersion "0.2.5"
+#define AppVersion "0.2.6"
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"

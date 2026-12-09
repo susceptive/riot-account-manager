@@ -1,6 +1,6 @@
 [package]
 name = "riot_acc_manager"
-version = "0.2.5"
+version = "0.2.6"
 edition = "2024"
 description = "Riot Games account manager: encrypted vault, one-click sign-in and game launch"
 license = "MIT"
