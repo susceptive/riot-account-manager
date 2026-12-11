@@ -1,8 +1,9 @@
 //! Riot Client local HTTPS API (endpoint from its lockfile).
 //!
-//! Confirms sign-in (`GET /rso-auth/v1/authorization` is 200 once signed in)
-//! and starts games (`POST /product-launcher/v1/products/{p}/patchlines/{l}`),
-//! both language-independent. Only talks to 127.0.0.1; the client's certificate
+//! Confirms sign-in (`GET /rso-auth/v1/authorization` is 200 once signed in),
+//! starts games (`POST /product-launcher/v1/products/{p}/patchlines/{l}`) and
+//! installs them (see [`RiotApi::install_product`]), all language-independent.
+//! Only talks to 127.0.0.1; the client's certificate
 //! is self-signed, so cert validation is relaxed for this loopback connection
 //! only.
 
@@ -21,6 +22,43 @@ pub struct RiotApi {
 
 /// Legends of Runeterra's documented local game client API (plain HTTP, no auth).
 const RUNETERRA_PORT: u16 = 21337;
+
+/// Where Riot Client's install dialog puts a game that has no install root yet.
+const DEFAULT_INSTALL_ROOT: &str = r"C:\Riot Games";
+
+/// What Riot Client's install dialog installs for `product`/`patchline`, read
+/// from the `/rnet-product-registry/v4/products` list the dialog reads: the
+/// patchline's `alias` if it names one, into its `root_dir` (backslashes, as
+/// the dialog sends it on Windows), else into [`DEFAULT_INSTALL_ROOT`].
+fn install_target(
+    products: Option<&serde_json::Value>,
+    product: &str,
+    patchline: &str,
+) -> (String, String, String) {
+    let line = products
+        .and_then(|v| v.as_array())
+        .and_then(|all| {
+            all.iter()
+                .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(product))
+        })
+        .and_then(|p| p.get("patchlines")?.as_array())
+        .and_then(|all| {
+            all.iter()
+                .find(|l| l.get("id").and_then(|v| v.as_str()) == Some(patchline))
+        });
+    let text = |v: Option<&serde_json::Value>, key: &str| {
+        v.and_then(|v| v.get(key)?.as_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let alias = line.and_then(|l| l.get("alias"));
+    let (product, patchline) = text(alias, "product_id")
+        .zip(text(alias, "patchline_id"))
+        .unwrap_or_else(|| (product.to_owned(), patchline.to_owned()));
+    let root = text(line, "root_dir")
+        .map_or_else(|| DEFAULT_INSTALL_ROOT.to_owned(), |r| r.replace('/', "\\"));
+    (product, patchline, root)
+}
 
 /// Chat presence `private` field: base64 (padding optional) or raw JSON,
 /// sometimes a JSON document wrapped in a JSON string.
@@ -79,6 +117,16 @@ impl RiotApi {
 
     /// `None` if the client did not answer.
     fn request(&self, verb: &str, path: &str, body: &[u8]) -> Option<(u32, Vec<u8>)> {
+        self.request_within(verb, path, body, 2_000)
+    }
+
+    fn request_within(
+        &self,
+        verb: &str,
+        path: &str,
+        body: &[u8],
+        timeout_ms: u32,
+    ) -> Option<(u32, Vec<u8>)> {
         let auth = if self.auth_header.is_empty() {
             String::new()
         } else {
@@ -92,7 +140,7 @@ impl RiotApi {
             path,
             headers: &format!("{auth}Content-Type: application/json\r\n"),
             body,
-            timeout_ms: 2_000,
+            timeout_ms,
         })
     }
 
@@ -172,12 +220,50 @@ impl RiotApi {
         serde_json::from_value(self.get_json("/lol-gameflow/v1/gameflow-phase")?).ok()
     }
 
-    /// e.g. `UpToDate`, `NotInstalled`, `UpdateRequired`.
+    /// e.g. `UpToDate`, `NotInstalled`, `OutOfDate`, `Updating`.
     pub fn patch_state(&self, product: &str, patchline: &str) -> Option<String> {
         let path =
             format!("/patch-proxy/v2/patch-states/products/{product}/patchlines/{patchline}");
         let json = self.get_json(&path)?;
         json.get("state")?.as_str().map(str::to_owned)
+    }
+
+    /// Starts installing a game the way Riot Client's own Install button does
+    /// (its UI bundle: the install dialog confirms with this request; the
+    /// client logs it as `PutPriorityPatchRequestV2 ... (user initiated)`).
+    /// No desktop shortcut, unlike the dialog's default: nobody ticked it.
+    /// The client may install dependencies (DirectX, ...) before answering,
+    /// hence the long timeout.
+    pub fn install_product(&self, product: &str, patchline: &str) -> bool {
+        self.priority_patch(
+            product,
+            patchline,
+            |root| serde_json::json!({ "createShortcut": false, "installPath": root }),
+        )
+    }
+
+    /// Starts an update the way Riot Client's Update button does (shown for
+    /// `OutOfDate`, `Paused` and `NeedsRepair`): the same request with an
+    /// empty body.
+    pub fn update_product(&self, product: &str, patchline: &str) -> bool {
+        self.priority_patch(product, patchline, |_| serde_json::json!({}))
+    }
+
+    /// `PUT /patch-proxy/v2/priority-patch/...` for the patchline Riot
+    /// Client's buttons patch (see [`install_target`]); `body` gets the
+    /// install root.
+    fn priority_patch(
+        &self,
+        product: &str,
+        patchline: &str,
+        body: impl FnOnce(String) -> serde_json::Value,
+    ) -> bool {
+        let products = self.get_json("/rnet-product-registry/v4/products");
+        let (product, patchline, root) = install_target(products.as_ref(), product, patchline);
+        let path =
+            format!("/patch-proxy/v2/priority-patch/products/{product}/patchlines/{patchline}");
+        self.request_within("PUT", &path, body(root).to_string().as_bytes(), 60_000)
+            .is_some_and(|(s, _)| (200..300).contains(&s))
     }
 
     /// `productId` of every product Riot Client is downloading or installing
@@ -193,5 +279,41 @@ impl RiotApi {
                 })
                 .collect(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn install_follows_the_patchline_alias_and_root() {
+        let products = json!([
+            { "id": "valorant", "patchlines": [
+                { "id": "pbe", "root_dir": "D:/Elsewhere" },
+                { "id": "live", "root_dir": "D:/Games/Riot" },
+            ]},
+            { "id": "teamfighttactics", "patchlines": [
+                { "id": "live", "root_dir": "", "alias": {
+                    "product_id": "league_of_legends", "patchline_id": "live" } },
+            ]},
+        ]);
+        assert_eq!(
+            install_target(Some(&products), "valorant", "live"),
+            ("valorant".into(), "live".into(), r"D:\Games\Riot".into())
+        );
+        assert_eq!(
+            install_target(Some(&products), "teamfighttactics", "live"),
+            (
+                "league_of_legends".into(),
+                "live".into(),
+                DEFAULT_INSTALL_ROOT.into()
+            )
+        );
+        assert_eq!(
+            install_target(None, "bacon", "live"),
+            ("bacon".into(), "live".into(), DEFAULT_INSTALL_ROOT.into())
+        );
     }
 }

@@ -8,6 +8,7 @@ mod avatars;
 mod backup_dialog;
 mod editor;
 mod gate;
+mod hotkeys;
 mod icons;
 mod launch;
 mod settings_dialog;
@@ -54,7 +55,6 @@ pub struct App {
     settings: Settings,
     tr: I18n,
     fonts: theme::Fonts,
-    icons: GameIcons,
     vault: Option<Vault>,
     vault_exists: bool,
     gate: Gate,
@@ -83,10 +83,13 @@ pub struct App {
     quitting: Arc<AtomicBool>,
     /// Whether the sign-in task exists; refreshed when settings open.
     autostart: bool,
-    logo: egui::TextureHandle,
     /// Keep the window hidden until then after a start at Windows sign-in
     /// (eframe shows the window after its first painted frame).
     hide_until: Option<Instant>,
+    /// Global account shortcuts; `None` if their thread couldn't start.
+    hotkeys: Option<platform::hotkey::Hotkeys>,
+    /// Shortcuts are unregistered while the editor records a new one.
+    hotkeys_paused: bool,
 }
 
 struct Gate {
@@ -132,12 +135,22 @@ struct Editor {
     picking_avatar: bool,
     show_password: bool,
     error: Option<String>,
+    hotkey: Option<platform::hotkey::Combo>,
+    /// The shortcut field is waiting for keys.
+    capturing: bool,
 }
 
 enum LaunchState {
+    /// The game is not installed: install it? Asked before the launch starts
+    /// (no reply channel), or by a run that found it missing after sign-in.
+    ConfirmInstall(Option<std::sync::mpsc::Sender<bool>>),
     Running(Step),
-    /// Signed in, waiting for Riot Client to finish updating the game.
-    Updating,
+    /// Signed in, waiting for Riot Client to finish updating the game;
+    /// `manual` when the user has to press Update there.
+    Updating { manual: bool },
+    /// Signed in, waiting for Riot Client to install the game; `manual` when
+    /// the user has to press Install there.
+    Installing { manual: bool },
     Done(Instant),
     Failed(LaunchError),
 }
@@ -204,8 +217,11 @@ fn launch_error(tr: &I18n, e: &LaunchError) -> String {
         LaunchError::FocusLost => tr.t("err_focus_lost").into(),
         LaunchError::LoginFailed => tr.t("err_login_failed").into(),
         LaunchError::NeedsAdmin => tr.t("err_needs_admin").into(),
-        // `Superseded` never reaches a dialog; it maps here for completeness.
-        LaunchError::GameLaunchFailed | LaunchError::Superseded => {
+        // `Superseded` and `InstallDeclined` never reach a dialog; they map
+        // here for completeness.
+        LaunchError::GameLaunchFailed
+        | LaunchError::Superseded
+        | LaunchError::InstallDeclined => {
             tr.t("err_game_launch_failed").into()
         }
         LaunchError::Other(d) => tr.tf("err_launch_other", &[("detail", d)]),
@@ -318,7 +334,6 @@ impl App {
             settings,
             tr,
             fonts,
-            icons: GameIcons::load(&cc.egui_ctx),
             vault: None,
             vault_exists: Vault::exists(&crate::paths::vault_file()),
             gate: Gate::default(),
@@ -350,16 +365,22 @@ impl App {
                 std::thread::spawn(platform::autostart::refresh);
                 platform::autostart::is_enabled()
             },
-            logo: load_logo(&cc.egui_ctx),
             hide_until: std::env::args()
                 .any(|a| a == platform::autostart::TRAY_ARG)
                 .then(|| Instant::now() + Duration::from_millis(1500)),
+            hotkeys: {
+                let ctx = cc.egui_ctx.clone();
+                platform::hotkey::Hotkeys::start(move || ctx.request_repaint())
+            },
+            hotkeys_paused: false,
         };
         if app.vault_exists
             && let Some(key) = remember::load()
         {
+            app.never_auto_lock();
             app.auto_unlock(key);
         }
+        app.register_hotkeys();
         // Window isn't shown yet; styling it now avoids a white title-bar flash.
         app.apply_window_chrome();
         app
@@ -438,12 +459,7 @@ impl App {
         tray.set_accounts(list);
         let picked = tray.picks.try_iter().last();
         if let Some(id) = picked {
-            tray::show(ctx);
-            if self.vault.is_some() {
-                self.start_launch(id);
-            } else {
-                self.pending_launch = Some(id);
-            }
+            self.launch_from_background(ctx, id);
         }
     }
 
@@ -519,10 +535,11 @@ impl App {
                 Ok(Ok(vault)) => {
                     if !self.gate.auto {
                         if self.gate.remember {
-                            if let Err(e) = remember::save(vault.key()) {
-                                self.toast(
+                            match remember::save(vault.key()) {
+                                Ok(()) => self.never_auto_lock(),
+                                Err(e) => self.toast(
                                     self.tr.tf("err_vault_io", &[("detail", &e.to_string())]),
-                                );
+                                ),
                             }
                         } else {
                             remember::forget();
@@ -547,6 +564,7 @@ impl App {
                     self.vault_exists = true;
                     self.gate = Gate::default();
                     self.last_activity = Instant::now();
+                    self.prune_hotkeys();
                     if let Some(id) = self.pending_launch.take() {
                         self.start_launch(id);
                     }
@@ -572,10 +590,19 @@ impl App {
             while let Some(ev) = view.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
                 match ev {
                     Event::Step(s) => view.state = LaunchState::Running(s),
-                    Event::Updating => {
+                    Event::Updating | Event::UpdateManual => {
                         // Signed in: the account is in use even if the dialog
                         // is closed before the update finishes.
-                        view.state = LaunchState::Updating;
+                        let manual = matches!(ev, Event::UpdateManual);
+                        view.state = LaunchState::Updating { manual };
+                        finished = Some(view.account_id);
+                    }
+                    Event::InstallNeeded(reply) => {
+                        view.state = LaunchState::ConfirmInstall(Some(reply));
+                    }
+                    Event::Installing | Event::InstallManual => {
+                        let manual = matches!(ev, Event::InstallManual);
+                        view.state = LaunchState::Installing { manual };
                         finished = Some(view.account_id);
                     }
                     Event::Done => {
@@ -651,6 +678,7 @@ impl eframe::App for App {
             }
         }
         self.sync_tray(ctx);
+        self.poll_hotkeys(ctx);
         if !self.quitting.load(Ordering::SeqCst) && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if self.tray.is_none() {

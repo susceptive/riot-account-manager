@@ -15,6 +15,7 @@ impl App {
         let mut autostart_changed = None;
         let mut tray_changed = None;
         let mut ask_changed = None;
+        let mut auto_update_changed = None;
         let mut theme_changed = None;
         let mut remember_changed = None;
         let mut backup = None;
@@ -86,7 +87,8 @@ impl App {
                     .then_some(on);
 
                     ui.add_space(6.0);
-                    let mut on = remember::is_enabled();
+                    let remembered = remember::is_enabled();
+                    let mut on = remembered;
                     remember_changed = toggle_row(
                         ui,
                         Icon::Key,
@@ -126,6 +128,16 @@ impl App {
                         &mut on,
                     )
                     .then_some(on);
+                    ui.add_space(6.0);
+                    let mut on = self.settings.auto_update;
+                    auto_update_changed = toggle_row(
+                        ui,
+                        Icon::Download,
+                        tr.t("auto_update"),
+                        tr.t("auto_update_body"),
+                        &mut on,
+                    )
+                    .then_some(on);
 
                     ui.add_space(6.0);
                     field_label(ui, tr.t("auto_lock"));
@@ -137,13 +149,25 @@ impl App {
                             } else {
                                 tr.tf("minutes", &[("n", &m.to_string())])
                             };
-                            if chip(ui, &text, self.settings.auto_lock_minutes == m, ACCENT)
+                            let selected = self.settings.auto_lock_minutes == m;
+                            if ui
+                                .add_enabled_ui(m == 0 || !remembered, |ui| {
+                                    chip(ui, &text, selected, ACCENT)
+                                })
+                                .inner
                                 .clicked()
                             {
                                 new_lock = Some(m);
                             }
                         }
                     });
+                    if remembered {
+                        let hint = tr.tf(
+                            "auto_lock_remember_hint",
+                            &[("setting", tr.t("remember_me"))],
+                        );
+                        ui.label(RichText::new(hint).font(font(13.0)).color(palette().muted));
+                    }
 
                     ui.add_space(6.0);
                     field_label(ui, tr.t("backup_title"));
@@ -220,10 +244,18 @@ impl App {
             self.settings.ask_on_close = on;
             self.settings.save();
         }
+        if let Some(on) = auto_update_changed {
+            self.settings.auto_update = on;
+            self.settings.save();
+        }
         if let Some(on) = remember_changed {
             if on {
-                if let Some(Err(e)) = self.vault.as_ref().map(|v| remember::save(v.key())) {
-                    self.toast(self.tr.tf("err_vault_io", &[("detail", &e.to_string())]));
+                match self.vault.as_ref().map(|v| remember::save(v.key())) {
+                    Some(Ok(())) => self.never_auto_lock(),
+                    Some(Err(e)) => {
+                        self.toast(self.tr.tf("err_vault_io", &[("detail", &e.to_string())]))
+                    }
+                    None => {}
                 }
             } else {
                 remember::forget();
@@ -241,6 +273,15 @@ impl App {
         }
         if close || r.should_close() {
             self.settings_open = false;
+        }
+    }
+
+    /// Remember-me trusts this Windows account with the vault, so it stays
+    /// open: auto-lock is held at Never while remember-me is on.
+    pub(super) fn never_auto_lock(&mut self) {
+        if self.settings.auto_lock_minutes != 0 {
+            self.settings.auto_lock_minutes = 0;
+            self.settings.save();
         }
     }
 }

@@ -88,6 +88,8 @@ impl App {
                 picking_avatar: false,
                 show_password: false,
                 error: None,
+                hotkey: self.hotkey_of(a.id),
+                capturing: false,
             },
             None => Editor {
                 id: None,
@@ -99,6 +101,8 @@ impl App {
                 picking_avatar: false,
                 show_password: false,
                 error: None,
+                hotkey: None,
+                capturing: false,
             },
         });
     }
@@ -192,16 +196,32 @@ impl App {
                         callout(ui, Icon::ArrowUp, tr.t("caps_lock"), WARNING);
                     }
                     field_label(ui, tr.t("pick_game"));
-                    if let Some(g) = game_picker(
-                        ui,
-                        &self.icons,
-                        "editor_game",
-                        games::by_id(ed.game),
-                        full,
-                        &status,
-                    ) {
+                    if let Some(g) =
+                        game_picker(ui, "editor_game", games::by_id(ed.game), full, &status)
+                    {
                         ed.game = g;
                     }
+                    field_label(ui, tr.t("shortcut"));
+                    let edit = hotkeys::shortcut_field(ui, tr, ed.hotkey, &mut ed.capturing, full);
+                    match edit {
+                        Some(hotkeys::ShortcutEdit::Set(c)) => {
+                            ed.hotkey = Some(c);
+                            ed.error = None;
+                        }
+                        Some(hotkeys::ShortcutEdit::Cleared) => {
+                            ed.hotkey = None;
+                            ed.error = None;
+                        }
+                        Some(hotkeys::ShortcutEdit::Rejected(why)) => {
+                            ed.error = Some(hotkeys::rejected_text(tr, why));
+                        }
+                        None => {}
+                    }
+                    ui.label(
+                        RichText::new(tr.t("shortcut_hint"))
+                            .font(font(13.0))
+                            .color(palette().muted),
+                    );
                     if let Some(err) = &ed.error {
                         callout(ui, Icon::Warning, err, theme::ERROR);
                     }
@@ -248,6 +268,16 @@ impl App {
                     ed.error = Some(tr.t("err_fill_all").into());
                     return;
                 }
+                ed.capturing = false;
+                let (id, hotkey) = (ed.id, ed.hotkey);
+                if let Some(combo) = hotkey
+                    && let Err(e) = self.claim_hotkey(id, combo)
+                {
+                    if let Some(ed) = &mut self.editor {
+                        ed.error = Some(e);
+                    }
+                    return;
+                }
                 let Some(ed) = self.editor.take() else { return };
                 let Some(vault) = &mut self.vault else { return };
                 let account = Account {
@@ -270,7 +300,10 @@ impl App {
                     }
                     None => vault.add(account),
                 }
+                // `add` hands out the next id
+                let id = ed.id.unwrap_or(vault.data.next_id);
                 self.persist();
+                self.store_hotkey(id, hotkey);
             }
         }
     }
@@ -309,6 +342,7 @@ impl App {
             self.confirm_delete = None;
             self.editor = None;
             self.persist();
+            self.store_hotkey(id, None);
         } else if cancel || r.should_close() {
             self.confirm_delete = None;
         }

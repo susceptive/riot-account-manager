@@ -1,6 +1,7 @@
 pub mod autostart;
 pub mod dpapi;
 pub mod elevation;
+pub mod hotkey;
 pub mod input;
 pub mod process;
 pub mod single_instance;

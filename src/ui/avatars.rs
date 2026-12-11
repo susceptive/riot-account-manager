@@ -1,9 +1,9 @@
 //! Fluent Emoji animal faces (MIT, see `assets/avatars/LICENSE`): 256 px PNGs
 //! resized to the drawn pixel size.
 
-use eframe::egui::{ColorImage, CornerRadius, Painter, Rect, epaint::RectShape, pos2, vec2};
+use eframe::egui::{ColorImage, CornerRadius, Painter, Rect, epaint::RectShape};
 
-use super::icons::cached_texture;
+use super::icons::{FULL_UV, cached_texture, physical_px, pixel_square, resized_png};
 
 macro_rules! avatars {
     ($($n:literal),*) => { [$(include_bytes!(concat!("../../assets/avatars/", $n, ".png")).as_slice()),*] };
@@ -27,31 +27,21 @@ pub fn random_other(current: u16) -> u16 {
 }
 
 fn rasterize(index: u16, px: u32) -> ColorImage {
-    let png = AVATARS[usize::from(index % COUNT)];
-    let img = image::load_from_memory_with_format(png, image::ImageFormat::Png)
-        .expect("bundled avatar is a valid PNG");
-    let sized = image::imageops::resize(
-        &img.to_rgba8(),
-        px,
-        px,
-        image::imageops::FilterType::Lanczos3,
-    );
+    let sized = resized_png(AVATARS[usize::from(index % COUNT)], px);
     ColorImage::from_rgba_unmultiplied([px as usize, px as usize], sized.as_raw())
 }
 
 /// Drawn as a rounded square.
 pub fn paint(painter: &Painter, index: u16, rect: Rect) {
+    let ctx = painter.ctx();
     let side = rect.width().min(rect.height());
-    let ppp = painter.ctx().pixels_per_point();
-    let px = (side * ppp).round().max(1.0) as u32;
-    let target = Rect::from_center_size(rect.center(), vec2(side, side));
-    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+    let px = physical_px(ctx, side);
+    let target = pixel_square(ctx, rect, px);
     let radius = CornerRadius::same((side * 0.24) as u8);
-    let tex = cached_texture(painter, format!("avatar-{index}-{px}"), || {
-        rasterize(index, px)
-    });
+    let tex = cached_texture(ctx, format!("avatar-{index}-{px}"), || rasterize(index, px));
     painter.add(
-        RectShape::filled(target, radius, eframe::egui::Color32::WHITE).with_texture(tex.id(), uv),
+        RectShape::filled(target, radius, eframe::egui::Color32::WHITE)
+            .with_texture(tex.id(), FULL_UV),
     );
 }
 

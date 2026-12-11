@@ -1,7 +1,7 @@
 //! Updates from GitHub releases: the latest release's installer is downloaded,
 //! checked against the SHA-256 GitHub publishes for it and run silently.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use sha2::{Digest, Sha256};
@@ -77,18 +77,69 @@ fn latest() -> Option<Release> {
     })
 }
 
-/// Downloads and verifies the installer, then starts it. The app should quit
-/// right after so the installer can replace it. `/SILENT` (rather than
-/// `/VERYSILENT`) is what makes the installer start the new version when done.
-pub fn install(release: &Release) -> Result<(), String> {
-    Command::new(download(release)?)
-        .args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+/// How a downloaded installer runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Install {
+    /// "Update now": Setup's progress window, no questions.
+    Progress,
+    /// Automatic update: no window at all. `tray` restarts the new version
+    /// hidden in the tray, as the old one was.
+    Silent { tray: bool },
+}
+
+/// Starts a downloaded installer. The app must quit right after: the installer
+/// replaces the running exe and then starts the new version itself.
+///
+/// `/UPDATER` asks it for that restart (`installer/setup.iss`); winget's plain
+/// `/VERYSILENT` must not start the app. Installers from before `/UPDATER`
+/// restarted on `/SILENT` alone, which the newer ones still honor.
+pub fn install(installer: &Path, mode: Install) -> Result<(), String> {
+    let args: &[&str] = match mode {
+        Install::Progress => &["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATER"],
+        Install::Silent { tray: false } => {
+            &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATER"]
+        }
+        Install::Silent { tray: true } => &[
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/UPDATER",
+            "/TRAY",
+        ],
+    };
+    Command::new(installer)
+        .args(args)
         .spawn()
         .map(drop)
         .map_err(|e| e.to_string())
 }
 
-fn download(release: &Release) -> Result<PathBuf, String> {
+/// Deletes installers left in the temp folder by earlier updates. One still
+/// running (the update that just started this copy) is in use and stays until
+/// the next start.
+pub fn remove_leftovers() {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_str().is_some_and(is_installer_name)
+            && entry.file_type().is_ok_and(|t| t.is_file())
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Names written by [`download`], by this and earlier versions.
+fn is_installer_name(name: &str) -> bool {
+    name.strip_prefix(INSTALLER_PREFIX)
+        .and_then(|rest| rest.strip_suffix(".exe"))
+        .is_some_and(|version| !version.is_empty())
+}
+
+/// Downloads the release's installer to the temp folder and checks it against
+/// the release checksum.
+pub fn download(release: &Release) -> Result<PathBuf, String> {
     let rest = release
         .url
         .strip_prefix("https://")
@@ -109,7 +160,16 @@ fn download(release: &Release) -> Result<PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_installer_name, is_newer};
+
+    #[test]
+    fn leftover_cleanup_only_matches_our_installers() {
+        assert!(is_installer_name("RiotAccountManager-Setup-0.2.7.exe"));
+        assert!(!is_installer_name("RiotAccountManager-Setup-.exe"));
+        assert!(!is_installer_name("RiotAccountManager-Setup-0.2.7.exe.log"));
+        assert!(!is_installer_name("RiotAccountManager.exe"));
+        assert!(!is_installer_name("Other-Setup-0.2.7.exe"));
+    }
 
     #[test]
     fn compares_versions_numerically() {

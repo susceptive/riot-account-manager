@@ -47,6 +47,12 @@ fn visible_windows(pids: &[u32]) -> Vec<HWND> {
     search.found
 }
 
+/// False while hidden (e.g. in the tray); minimized windows count as visible.
+pub fn is_visible(hwnd: HWND) -> bool {
+    // SAFETY: plain query on a window handle; invalid handles yield false.
+    unsafe { IsWindowVisible(hwnd) }.as_bool()
+}
+
 /// Whether any of `pids` shows a window. A game that crashed or hung on exit
 /// can linger as a windowless process for hours.
 pub fn has_window(pids: &[u32]) -> bool {

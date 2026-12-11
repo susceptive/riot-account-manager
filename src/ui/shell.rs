@@ -20,7 +20,7 @@ impl App {
         let unlocked = self.vault.is_some();
         ui.horizontal(|ui| {
             ui.set_height(CONTROL_H);
-            logo(ui, &self.logo, 34.0);
+            logo(ui, 34.0);
             ui.add_space(2.0);
             ui.label(RichText::new(self.tr.t("app_title")).font(bold(18.0)));
             // right to left: settings, lock, language, theme

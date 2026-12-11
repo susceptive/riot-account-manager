@@ -220,6 +220,7 @@ impl App {
         if reset {
             let _ = std::fs::remove_file(crate::paths::vault_file());
             remember::forget();
+            self.clear_hotkeys();
             self.vault_exists = false;
             self.gate = Gate::default();
         } else if cancel || r.should_close() {

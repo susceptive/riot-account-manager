@@ -6,7 +6,10 @@
 //! 4. Find the sign-in form via UI Automation and type the credentials.
 //! 5. Confirm sign-in through the client's local API.
 //! 6. Start the game through the same API unless it is already starting; if
-//!    Riot Client is updating it, wait for the update and start it then.
+//!    Riot Client is updating it, wait for the update and start it then. An
+//!    update nobody started is started through the same API, and a game that
+//!    is not installed is installed through it (after the user agreed); both
+//!    are then waited out the same way.
 //!
 //! Keys are only sent while the Riot Client window is in the foreground; if
 //! focus moves elsewhere, sign-in aborts so the password can't land in another
@@ -15,7 +18,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::HWND;
@@ -102,6 +105,8 @@ pub enum LaunchError {
     /// A newer launch started while this one waited for a game update; its
     /// dialog is gone, so this is never shown.
     Superseded,
+    /// The user declined to install the game; their dialog is gone.
+    InstallDeclined,
     Other(String),
 }
 
@@ -110,6 +115,19 @@ pub enum Event {
     /// Signed in; Riot Client is updating the game, which starts once the
     /// update finishes. The run goes on without the dialog if it is closed.
     Updating,
+    /// Signed in, but the game is not installed and the user was not asked
+    /// before the launch. The run waits for the answer: `true` installs it.
+    InstallNeeded(Sender<bool>),
+    /// Riot Client is installing the game, which starts once it is installed;
+    /// like [`Event::Updating`] otherwise.
+    Installing,
+    /// Riot Client refused the install request: the user has to press Install
+    /// there. The run waits for that install like for [`Event::Installing`],
+    /// which follows once it shows up.
+    InstallManual,
+    /// Riot Client refused the update request: the user has to press Update
+    /// there. [`Event::Updating`] follows once the update shows up.
+    UpdateManual,
     Done,
     Failed(LaunchError),
 }
@@ -119,6 +137,8 @@ pub struct Request {
     pub username: Zeroizing<String>,
     pub password: Zeroizing<String>,
     pub game: &'static Game,
+    /// The user already agreed to install the game if it is not installed.
+    pub install: bool,
 }
 
 /// Path registered by the Riot installer, else the default install path.
@@ -310,6 +330,8 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     // Otherwise press "Play" through the API, but never while the game is being
     // patched (see `PlayGate`).
     let mut gate = PlayGate::new(Instant::now());
+    // Sent once the patch the user was asked to start in Riot Client shows up.
+    let mut on_patching: Option<Event> = None;
     loop {
         if running() {
             return Ok(());
@@ -325,10 +347,35 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
             .as_ref()
             .and_then(|a| a.patch_state(req.game.product, req.game.patchline))
             .as_deref()
-            .and_then(availability::from_patch_state);
+            .and_then(Patch::of);
         match gate.next(patch, Instant::now()) {
             Play::Wait => {}
             Play::UpdateStarted => p.send(Event::Updating),
+            Play::Update => {
+                let requested = api
+                    .as_ref()
+                    .is_some_and(|a| a.update_product(req.game.product, req.game.patchline));
+                if requested {
+                    p.send(Event::Updating);
+                } else {
+                    on_patching = Some(Event::Updating);
+                    p.send(Event::UpdateManual);
+                }
+            }
+            Play::Install => {
+                if !req.install {
+                    confirm_install(p, generation)?;
+                }
+                let requested = api
+                    .as_ref()
+                    .is_some_and(|a| a.install_product(req.game.product, req.game.patchline));
+                if requested {
+                    p.send(Event::Installing);
+                } else {
+                    on_patching = Some(Event::Installing);
+                    p.send(Event::InstallManual);
+                }
+            }
             Play::Press { last } => {
                 if api.is_some_and(|a| a.launch_product(req.game.product, req.game.patchline)) {
                     return Ok(());
@@ -338,7 +385,61 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
                 }
             }
         }
+        // The user pressed Install / Update in Riot Client.
+        if patch == Some(Patch::Patching)
+            && let Some(e) = on_patching.take()
+        {
+            p.send(e);
+        }
         std::thread::sleep(if gate.updating { UPDATE_POLL } else { POLL });
+    }
+}
+
+/// Asks the dialog whether to install the game; blocks until it answers.
+fn confirm_install(p: &Progress, generation: u64) -> Result<(), LaunchError> {
+    let (tx, rx) = channel();
+    p.send(Event::InstallNeeded(tx));
+    loop {
+        match rx.recv_timeout(UPDATE_POLL) {
+            Ok(true) => return Ok(()),
+            // A closed dialog drops the question unanswered.
+            Ok(false) | Err(RecvTimeoutError::Disconnected) => {
+                return Err(LaunchError::InstallDeclined);
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if GENERATION.load(Ordering::SeqCst) != generation {
+                    return Err(LaunchError::Superseded);
+                }
+            }
+        }
+    }
+}
+
+/// Settled patch state, as far as pressing buttons goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Patch {
+    Ready,
+    NotInstalled,
+    /// An update is due but nothing is patching: Riot Client shows Update.
+    UpdateDue,
+    /// Downloading, repairing or installing dependencies.
+    Patching,
+}
+
+impl Patch {
+    /// `None` for transient states (see [`availability::from_patch_state`]).
+    fn of(state: &str) -> Option<Self> {
+        Some(match availability::from_patch_state(state)? {
+            Availability::Ready => Patch::Ready,
+            Availability::NotInstalled => Patch::NotInstalled,
+            // The states Riot Client's own Play button turns into Update.
+            Availability::NeedsUpdate
+                if matches!(state, "OutOfDate" | "Paused" | "NeedsRepair") =>
+            {
+                Patch::UpdateDue
+            }
+            Availability::NeedsUpdate => Patch::Patching,
+        })
     }
 }
 
@@ -347,6 +448,12 @@ enum Play {
     Wait,
     /// Riot Client began updating the game; reported once.
     UpdateStarted,
+    /// An update is due and nobody started it: start it, then wait it out.
+    /// Requested once; a refused request is left to the user.
+    Update,
+    /// The game is not installed: install it, then wait as for an update.
+    /// Reported once.
+    Install,
     /// Press "Play"; `last` when the launch request window has run out.
     Press {
         last: bool,
@@ -357,9 +464,14 @@ enum Play {
 /// while the game is being patched breaks the update, so an update is waited
 /// out however long it takes. A client that never reports a settled patch
 /// state is pressed after `PATCH_SETTLE` anyway, but not right after an update.
+/// An update nobody started (`--launch-product` usually starts it, a paused
+/// one stays paused) is requested once, and a missing game is installed once;
+/// both are waited out the same way.
 struct PlayGate {
     settle_until: Instant,
     updating: bool,
+    installing: bool,
+    update_requested: bool,
     /// From when to press and until when; fixed once the game is up to date.
     press_window: Option<(Instant, Instant)>,
 }
@@ -369,14 +481,35 @@ impl PlayGate {
         Self {
             settle_until: now + PATCH_SETTLE,
             updating: false,
+            installing: false,
+            update_requested: false,
             press_window: None,
         }
     }
 
     /// `patch` is the game's settled patch state, `None` while unknown.
-    fn next(&mut self, patch: Option<Availability>, now: Instant) -> Play {
+    fn next(&mut self, patch: Option<Patch>, now: Instant) -> Play {
         match patch {
-            Some(Availability::NeedsUpdate | Availability::NotInstalled) => {
+            Some(Patch::NotInstalled) => {
+                if self.installing {
+                    Play::Wait
+                } else {
+                    // The install then reads as an update: waited out, not reported again.
+                    self.installing = true;
+                    self.updating = true;
+                    Play::Install
+                }
+            }
+            Some(Patch::UpdateDue) => {
+                if self.update_requested {
+                    Play::Wait
+                } else {
+                    self.update_requested = true;
+                    self.updating = true;
+                    Play::Update
+                }
+            }
+            Some(Patch::Patching) => {
                 if self.updating {
                     Play::Wait
                 } else {
@@ -488,8 +621,50 @@ fn sign_in_blind(hwnd: HWND, req: &Request) -> Result<(), LaunchError> {
 mod tests {
     use super::*;
 
-    const READY: Option<Availability> = Some(Availability::Ready);
-    const UPDATE: Option<Availability> = Some(Availability::NeedsUpdate);
+    const READY: Option<Patch> = Some(Patch::Ready);
+    const UPDATE: Option<Patch> = Some(Patch::Patching);
+    const DUE: Option<Patch> = Some(Patch::UpdateDue);
+    const MISSING: Option<Patch> = Some(Patch::NotInstalled);
+
+    #[test]
+    fn idle_update_states_are_due_running_ones_are_patching() {
+        for state in ["OutOfDate", "Paused", "NeedsRepair"] {
+            assert_eq!(Patch::of(state), DUE, "{state}");
+        }
+        for state in ["Updating", "Repairing", "DependencyUpdate"] {
+            assert_eq!(Patch::of(state), UPDATE, "{state}");
+        }
+        assert_eq!(Patch::of("NotInstalled"), MISSING);
+        assert_eq!(Patch::of("CheckingForUpdate"), None);
+    }
+
+    #[test]
+    fn due_update_is_requested_once_then_waited_out() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(DUE, t), Play::Update);
+        // Still due while the request is picked up, then patching: no second request.
+        assert_eq!(gate.next(DUE, t + POLL), Play::Wait);
+        let hour = Duration::from_secs(3600);
+        assert_eq!(gate.next(UPDATE, t + hour), Play::Wait);
+        assert_eq!(gate.next(DUE, t + hour), Play::Wait);
+        let done = t + hour * 2;
+        assert_eq!(gate.next(READY, done), Play::Wait);
+        assert_eq!(
+            gate.next(READY, done + AUTO_LAUNCH_GRACE),
+            Play::Press { last: false }
+        );
+    }
+
+    #[test]
+    fn paused_update_is_resumed_once() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(UPDATE, t), Play::UpdateStarted);
+        assert_eq!(gate.next(Patch::of("Paused"), t + POLL), Play::Update);
+        assert_eq!(gate.next(Patch::of("Paused"), t + POLL * 2), Play::Wait);
+        assert_eq!(gate.next(UPDATE, t + POLL * 3), Play::Wait);
+    }
 
     #[test]
     fn up_to_date_game_is_pressed_right_away() {
@@ -519,6 +694,36 @@ mod tests {
         );
         let end = done + AUTO_LAUNCH_GRACE + LAUNCH_API_TIMEOUT;
         assert_eq!(gate.next(READY, end), Play::Press { last: true });
+    }
+
+    #[test]
+    fn missing_game_is_installed_once_then_pressed() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(MISSING, t), Play::Install);
+        // Still missing while the client gets going, then downloading for hours:
+        // one install request, no update report, never pressed.
+        assert_eq!(gate.next(MISSING, t + POLL), Play::Wait);
+        let hour = Duration::from_secs(3600);
+        assert_eq!(gate.next(None, t + hour), Play::Wait);
+        assert_eq!(gate.next(UPDATE, t + hour), Play::Wait);
+        assert_eq!(gate.next(MISSING, t + hour), Play::Wait);
+        // Installed: same as after an update.
+        let done = t + hour * 2;
+        assert_eq!(gate.next(READY, done), Play::Wait);
+        assert_eq!(
+            gate.next(READY, done + AUTO_LAUNCH_GRACE),
+            Play::Press { last: false }
+        );
+    }
+
+    #[test]
+    fn game_found_missing_after_an_update_is_installed() {
+        let t = Instant::now();
+        let mut gate = PlayGate::new(t);
+        assert_eq!(gate.next(UPDATE, t), Play::UpdateStarted);
+        assert_eq!(gate.next(MISSING, t + POLL), Play::Install);
+        assert_eq!(gate.next(UPDATE, t + POLL * 2), Play::Wait);
     }
 
     #[test]

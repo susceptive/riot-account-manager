@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow,
-    Stroke, TextStyle, Visuals,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Margin,
+    Shadow, Stroke, TextStyle, Visuals,
 };
 
 pub const ACCENT: Color32 = Color32::from_rgb(255, 70, 85);
@@ -197,6 +197,13 @@ const ZH_TW: &str = "msjh.ttc";
 const JA: &str = "YuGothM.ttc";
 const KO: &str = "malgun.ttf";
 
+/// Segoe UI's line box (hhea ascent 2210, descent 514, per 2048 em) has far more
+/// room above the caps than below the baseline, so text sits low wherever egui
+/// centers its line box. Shifting the glyphs up by
+/// `(ascent - cap_height / 2) - (ascent + descent) / 2 = 131 / 2048` em puts the
+/// middle of the cap height on the middle of the line box.
+const SEGOE_Y_OFFSET: f32 = -131.0 / 2048.0;
+
 impl Fonts {
     pub fn load() -> Self {
         let dir = std::env::var_os("WINDIR")
@@ -231,8 +238,14 @@ impl Fonts {
 
         let mut add = |name: &'static str| -> Option<String> {
             let bytes = self.loaded.get(name)?.clone();
-            defs.font_data
-                .insert(name.to_owned(), Arc::new(FontData::from_blob(bytes, 0)));
+            let mut data = FontData::from_blob(bytes, 0);
+            if name == REGULAR || name == SEMIBOLD {
+                data = data.tweak(FontTweak {
+                    y_offset_factor: SEGOE_Y_OFFSET,
+                    ..FontTweak::default()
+                });
+            }
+            defs.font_data.insert(name.to_owned(), Arc::new(data));
             Some(name.to_owned())
         };
         let regular: Vec<String> = [REGULAR, THAI]

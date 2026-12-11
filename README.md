@@ -9,20 +9,21 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and only e
 ## Features
 
 - One-click switching between any number of Riot accounts.
-- Each account remembers its game: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra or 2XKO. Games that aren't installed or need an update show up gray.
+- Each account remembers its game: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra or 2XKO. Games that aren't installed or need an update show up gray. Playing a game that isn't installed offers to install it through Riot Client; pending updates are started for you.
+- Global shortcut per account (for example Ctrl+Alt+1) that starts it even while the app sits in the tray. While the vault is locked, the shortcut only opens the unlock screen and starts the account once you've entered the master password.
 - Switching is blocked while you're in queue, in champion or agent select, or in a match, so you can't get a dodge or leaver penalty by accident. This works even if you open the app in the middle of a game.
 - Encrypted vault protected by a master password, with an optional "remember on this PC".
 - Export and import: move your accounts to another PC in a single password-protected file.
 - Streamer mode hides nicknames and usernames and keeps the window out of OBS, Discord and other screen capture.
 - Tray icon with a "Choose account" menu, optional start with Windows.
 - Dark and light theme, 22 languages (every language Riot Client offers), avatars for each account.
-- Updates itself: when a new version is out, one click downloads it, checks it against the release checksum and installs it.
+- Updates itself: new versions are downloaded in the background, checked against the release checksum and installed while you aren't using the app, which then reopens as it was. Turn off "Update automatically" in Settings to install them yourself with one click instead.
 
 ## Install
 
 1. Download `RiotAccountManager-Setup-x.y.z.exe` from the [latest release](../../releases/latest).
 2. Run it. You can install for all users or just for yourself, and choose whether to add a desktop shortcut.
-3. Windows SmartScreen may warn about an unknown publisher because the installer isn't code-signed. Click "More info" and "Run anyway".
+3. Releases are code-signed through the [SignPath Foundation](https://signpath.org) once the project is approved; until then Windows SmartScreen may warn about an unknown publisher. Even a signed new release can get that warning for a while, until it has built up reputation with SmartScreen. Click "More info" and "Run anyway".
 
 Or install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/), which skips the SmartScreen prompt:
 
@@ -60,6 +61,19 @@ ISCC.exe installer\setup.iss
 ```
 
 Run `cargo test` for the unit tests.
+
+Releases are built by [`.github/workflows/release.yml`](.github/workflows/release.yml) when a `v*` tag matching the version in `Cargo.toml` is pushed. It has SignPath sign the app, the uninstaller and the installer, and leaves a draft release to publish.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (once the project is approved).
+
+- Committers and reviewers: [susceptive](https://github.com/susceptive)
+- Approvers: [susceptive](https://github.com/susceptive)
+
+Every signed release is built from this repository by GitHub Actions and approved by hand in SignPath.
+
+Privacy policy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only connections it makes on its own are update checks against this repository's GitHub releases (api.github.com) and the local Riot Client on this PC (127.0.0.1). Signing in to your Riot account is done by Riot Client, under [Riot's privacy notice](https://www.riotgames.com/en/privacy-notice).
 
 ## Notes
 

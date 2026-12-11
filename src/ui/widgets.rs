@@ -1,8 +1,6 @@
-use std::collections::HashMap;
-
 use eframe::egui::{
     self, Align, Align2, Atom, Button, Color32, ColorImage, CornerRadius, Frame, Layout, Margin,
-    Rect, Response, RichText, Sense, Stroke, TextEdit, TextureHandle, TextureOptions, Ui,
+    Rect, Response, RichText, Sense, Stroke, TextEdit, TextureHandle, Ui,
     load::SizedTexture, pos2, vec2,
 };
 
@@ -42,7 +40,6 @@ pub fn button(
         Tone::Secondary => (p.text, font(15.0)),
         Tone::Danger => (theme::ERROR, bold(15.0)),
     };
-    let font_size = font_id.size;
     let galley =
         (!text.is_empty()).then(|| ui.painter().layout_no_wrap(text.to_owned(), font_id, fg));
     let text_w = galley.as_ref().map_or(0.0, |g| g.size().x);
@@ -108,7 +105,7 @@ pub fn button(
             x += ICON + gap;
         }
         if let Some(g) = galley {
-            let y = rect.center().y - optical_center(&g, font_size);
+            let y = rect.center().y - g.size().y / 2.0;
             painter.galley(pos2(x, y.round()), g, fg);
         }
     }
@@ -146,7 +143,7 @@ pub fn link(ui: &mut Ui, icon: Option<Icon>, text: &str, color: Color32) -> Resp
         icons::paint(painter, icon, ir, color);
     }
     let text_left = rect.left() + icon_w;
-    let y = rect.center().y - optical_center(&galley, 14.0);
+    let y = rect.center().y - galley.size().y / 2.0;
     let width = galley.size().x;
     painter.galley(pos2(text_left, y), galley, color);
     if r.hovered() {
@@ -157,18 +154,6 @@ pub fn link(ui: &mut Ui, icon: Option<Icon>, text: &str, color: Color32) -> Resp
         );
     }
     hand(r)
-}
-
-/// Vertical offset inside `galley` of the text's visual middle: halfway between
-/// the baseline and the cap height, which is where the eye centers a label
-/// (the line box adds descender space below and so sits too high).
-fn optical_center(galley: &egui::Galley, font_size: f32) -> f32 {
-    let baseline = galley
-        .rows
-        .first()
-        .and_then(|r| r.row.glyphs.first().map(|g| r.pos.y + g.pos.y))
-        .unwrap_or(galley.size().y * 0.78);
-    baseline - 0.36 * font_size
 }
 
 pub fn chip(ui: &mut Ui, text: &str, selected: bool, color: Color32) -> Response {
@@ -474,72 +459,50 @@ pub fn fit_scroll<R>(ui: &mut Ui, reserve: f32, add: impl FnOnce(&mut Ui) -> R) 
         .inner
 }
 
-/// Full color for installed, up-to-date games, grayscale otherwise.
-pub struct GameIcons(HashMap<&'static str, (TextureHandle, TextureHandle)>);
+/// `game`'s icon at `px` physical pixels: full color for installed, up-to-date
+/// games, dimmed grayscale otherwise.
+fn game_texture(ctx: &egui::Context, game: &Game, px: u32, ready: bool) -> TextureHandle {
+    icons::cached_texture(ctx, format!("game-{}-{px}-{ready}", game.id), || {
+        let mut img = icons::resized_png(game.icon, px);
+        if !ready {
+            for p in img.pixels_mut() {
+                let l = 0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2]);
+                let dim = (l * 0.55) as u8;
+                p.0 = [dim, dim, dim, p[3]];
+            }
+        }
+        ColorImage::from_rgba_unmultiplied([px as usize, px as usize], img.as_raw())
+    })
+}
 
-impl GameIcons {
-    pub fn load(ctx: &egui::Context) -> Self {
-        let map = GAMES
-            .iter()
-            .map(|g| {
-                let img = image::load_from_memory_with_format(g.icon, image::ImageFormat::Png)
-                    .expect("bundled game icon is a valid PNG")
-                    .to_rgba8();
-                let size = [img.width() as usize, img.height() as usize];
-                let color = ColorImage::from_rgba_unmultiplied(size, &img);
-                let gray: Vec<u8> = img
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .flat_map(|p| {
-                        let l = (0.299 * f32::from(p[0])
-                            + 0.587 * f32::from(p[1])
-                            + 0.114 * f32::from(p[2])) as u8;
-                        let dim = (f32::from(l) * 0.55) as u8;
-                        [dim, dim, dim, p[3]]
-                    })
-                    .collect();
-                let gray = ColorImage::from_rgba_unmultiplied(size, &gray);
-                (
-                    g.id,
-                    (
-                        ctx.load_texture(g.id, color, TextureOptions::LINEAR),
-                        ctx.load_texture(format!("{}-gray", g.id), gray, TextureOptions::LINEAR),
-                    ),
-                )
-            })
-            .collect();
-        Self(map)
-    }
+pub fn game_icon_atom(ctx: &egui::Context, game: &Game, size: f32, ready: bool) -> Atom<'static> {
+    let tex = game_texture(ctx, game, icons::physical_px(ctx, size), ready);
+    egui::Image::from_texture(SizedTexture::new(tex.id(), vec2(size, size))).into()
+}
 
-    fn texture(&self, game: &Game, ready: bool) -> &TextureHandle {
-        let (color, gray) = &self.0[game.id];
-        if ready { color } else { gray }
-    }
-
-    pub fn atom(&self, game: &Game, size: f32, ready: bool) -> Atom<'static> {
-        let tex = self.texture(game, ready);
-        egui::Image::from_texture(SizedTexture::new(tex.id(), vec2(size, size))).into()
-    }
-
-    pub fn paint(&self, ui: &Ui, game: &Game, rect: Rect, ready: bool) {
-        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-        let tex = self.texture(game, ready);
-        ui.painter().image(tex.id(), rect, uv, Color32::WHITE);
-    }
+/// Centered in `rect`, sized to its shorter side.
+pub fn paint_game_icon(ui: &Ui, game: &Game, rect: Rect, ready: bool) {
+    let ctx = ui.ctx();
+    let px = icons::physical_px(ctx, rect.width().min(rect.height()));
+    let tex = game_texture(ctx, game, px, ready);
+    let target = icons::pixel_square(ctx, rect, px);
+    ui.painter()
+        .image(tex.id(), target, icons::FULL_UV, Color32::WHITE);
 }
 
 /// `status(game)` gives the reason a game is not installed or not up to date;
 /// those games are grayed out with the reason as tooltip.
 pub fn game_picker<'s>(
     ui: &mut Ui,
-    icons: &GameIcons,
     id_salt: impl std::hash::Hash + std::fmt::Debug,
     current: &Game,
     width: f32,
     status: impl Fn(&Game) -> Option<&'s str>,
 ) -> Option<&'static str> {
+    // Room between the icon and the name; egui's default 4 pt crowds them.
+    const ICON_TEXT_GAP: f32 = 10.0;
     let mut picked = None;
+    let ctx = ui.ctx().clone();
     let label = |g: &Game, icon: f32| {
         let ready = status(g).is_none();
         let text = RichText::new(g.name).font(font(14.5)).color(if ready {
@@ -547,15 +510,17 @@ pub fn game_picker<'s>(
         } else {
             palette().muted
         });
-        (icons.atom(g, icon, ready), text)
+        (game_icon_atom(&ctx, g, icon, ready), text)
     };
     ui.scope(|ui| {
         ui.spacing_mut().button_padding = vec2(12.0, 10.0);
+        ui.spacing_mut().icon_spacing = ICON_TEXT_GAP;
         let r = egui::ComboBox::from_id_salt(id_salt)
             .width(width)
             .height(GAMES.len() as f32 * 48.0 + 16.0)
             .selected_text(label(current, 22.0))
             .show_ui(ui, |ui| {
+                ui.spacing_mut().icon_spacing = ICON_TEXT_GAP;
                 for g in GAMES {
                     let item = Button::selectable(g.id == current.id, label(g, 26.0))
                         .min_size(vec2(width - 12.0, 40.0));
@@ -594,23 +559,20 @@ pub fn avatar(ui: &mut Ui, initial: &str, color: Color32, size: f32) {
 }
 
 /// Same artwork as the exe and tray icon.
-pub fn logo(ui: &mut Ui, tex: &TextureHandle, size: f32) {
-    ui.add(egui::Image::from_texture(SizedTexture::new(
+pub fn logo(ui: &mut Ui, size: f32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
+    let ctx = ui.ctx();
+    let px = icons::physical_px(ctx, size);
+    let tex = icons::cached_texture(ctx, format!("app-logo-{px}"), || {
+        let img = icons::resized_png(include_bytes!("../../assets/app.png"), px);
+        ColorImage::from_rgba_unmultiplied([px as usize, px as usize], img.as_raw())
+    });
+    ui.painter().image(
         tex.id(),
-        vec2(size, size),
-    )));
-}
-
-pub fn load_logo(ctx: &egui::Context) -> TextureHandle {
-    let img = image::load_from_memory_with_format(
-        include_bytes!("../../assets/app.png"),
-        image::ImageFormat::Png,
-    )
-    .expect("embedded app.png is valid")
-    .to_rgba8();
-    let color =
-        ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], &img);
-    ctx.load_texture("app-logo", color, TextureOptions::LINEAR)
+        icons::pixel_square(ctx, rect, px),
+        icons::FULL_UV,
+        Color32::WHITE,
+    );
 }
 
 pub fn callout(ui: &mut Ui, icon: Icon, text: &str, color: Color32) {

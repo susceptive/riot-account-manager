@@ -81,8 +81,8 @@ impl App {
                             if let Some(a) = account_row(
                                 ui,
                                 &self.tr,
-                                &self.icons,
                                 acc,
+                                self.settings.hotkeys.get(&acc.id).map(String::as_str),
                                 active,
                                 i > 0,
                                 streamer,
@@ -164,8 +164,8 @@ fn count_pill(ui: &mut Ui, n: usize) {
 fn account_row<'s>(
     ui: &mut Ui,
     tr: &I18n,
-    icons: &GameIcons,
     acc: &Account,
+    hotkey: Option<&str>,
     active: bool,
     divider: bool,
     streamer: bool,
@@ -234,11 +234,14 @@ fn account_row<'s>(
         } else {
             acc.username.as_str()
         };
-        let sub = if active {
-            format!("{user}  ·  {}", tr.t("badge_active"))
-        } else {
-            user.to_owned()
-        };
+        let mut sub = user.to_owned();
+        for extra in [active.then(|| tr.t("badge_active")), hotkey]
+            .into_iter()
+            .flatten()
+        {
+            sub.push_str("  ·  ");
+            sub.push_str(extra);
+        }
         ui.add(
             egui::Label::new(RichText::new(sub).font(font(13.0)).color(palette().muted)).truncate(),
         );
@@ -266,7 +269,7 @@ fn account_row<'s>(
         if play.clicked() {
             action = Some(RowAction::Play(acc.id));
         }
-        if let Some(g) = game_picker(ui, icons, ("row_game", acc.id), game, GAME_W, status) {
+        if let Some(g) = game_picker(ui, ("row_game", acc.id), game, GAME_W, status) {
             action = Some(RowAction::SetGame(acc.id, g));
         }
     });

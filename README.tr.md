@@ -9,20 +9,21 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 ## Özellikler
 
 - İstediğin kadar Riot hesabı arasında tek tıkla geçiş.
-- Her hesap kendi oyununu hatırlıyor: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra veya 2XKO. Kurulu olmayan ya da güncelleme bekleyen oyunlar gri görünüyor.
+- Her hesap kendi oyununu hatırlıyor: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra veya 2XKO. Kurulu olmayan ya da güncelleme bekleyen oyunlar gri görünüyor. Kurulu olmayan bir oyunu başlatınca Riot Client üzerinden kurmayı teklif ediyor; bekleyen güncellemeleri kendisi başlatıyor.
+- Her hesaba global kısayol (ör. Ctrl+Alt+1): uygulama tepsideyken bile o hesabı başlatıyor. Kasa kilitliyken kısayol sadece kilit ekranını açıyor, ana şifreyi girince hesabı başlatıyor.
 - Sıradayken, şampiyon veya ajan seçimindeyken ya da maçtayken hesap değiştirme kapalı. Yanlışlıkla dodge veya maçtan çıkma cezası almazsın. Uygulamayı maçın ortasında açsan bile bunu algılıyor.
 - Ana şifreyle korunan şifreli kasa. İstersen "bu bilgisayarda hatırla" ile her açılışta şifre sormuyor.
 - Dışa ve içe aktarma: hesaplarını şifreli tek bir dosyayla başka bilgisayara taşıyabilirsin.
 - Yayıncı modu takma adları ve kullanıcı adlarını gizliyor, pencereyi OBS, Discord gibi ekran yakalama programlarından saklıyor.
 - Sistem tepsisinde "Hesap seç" menüsü, istersen Windows ile birlikte başlama.
 - Koyu ve açık tema, 22 dil (Riot Client'ın sunduğu tüm diller), her hesap için avatar.
-- Kendini güncelliyor: yeni sürüm çıkınca tek tıkla indiriyor, sürümün sağlama toplamıyla doğruluyor ve kuruyor.
+- Kendini güncelliyor: yeni sürümleri arka planda indiriyor, sürümün sağlama toplamıyla doğruluyor ve uygulamayı kullanmadığın bir anda kuruyor; uygulama sonra önceki hâliyle açılıyor. Ayarlar'dan "Otomatik güncelle"yi kapatırsan güncellemeyi tek tıkla kendin kurarsın.
 
 ## Kurulum
 
 1. [Son sürümden](../../releases/latest) `RiotAccountManager-Setup-x.y.z.exe` dosyasını indir.
 2. Çalıştır. Tüm kullanıcılar için ya da sadece kendin için kurabilir, masaüstü kısayolu isteyip istemediğini seçebilirsin.
-3. Kurulum dosyası kod imzalı olmadığı için Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir. "Ek bilgi"ye, sonra "Yine de çalıştır"a tıkla.
+3. Proje onaylandığında sürümler [SignPath Foundation](https://signpath.org) üzerinden kod imzalı çıkacak; o zamana kadar Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir. İmzalı yeni bir sürüm de SmartScreen'de itibar kazanana kadar bir süre bu uyarıyı alabilir. "Ek bilgi"ye, sonra "Yine de çalıştır"a tıkla.
 
 Ya da SmartScreen uyarısı olmadan [winget](https://learn.microsoft.com/windows/package-manager/winget/) ile kur:
 
@@ -60,6 +61,19 @@ ISCC.exe installer\setup.iss
 ```
 
 Testler için `cargo test`.
+
+Sürümleri, `Cargo.toml`'daki sürümle aynı bir `v*` etiketi gönderilince [`.github/workflows/release.yml`](.github/workflows/release.yml) derliyor. Programı, kaldırıcıyı ve kurulum dosyasını SignPath'e imzalatıyor, yayınlanmak üzere taslak bir sürüm bırakıyor.
+
+## Code signing policy (kod imzalama politikası)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Ücretsiz kod imzalamayı SignPath.io, sertifikayı SignPath Foundation sağlıyor (proje onaylandığında).
+
+- Kod yazanlar ve inceleyenler: [susceptive](https://github.com/susceptive)
+- İmza onaylayanlar: [susceptive](https://github.com/susceptive)
+
+İmzalı her sürüm bu depodan GitHub Actions ile derleniyor ve SignPath'te elle onaylanıyor.
+
+Gizlilik: Bu program, kullanıcı ya da onu kuran veya çalıştıran kişi özellikle istemedikçe başka ağ sistemlerine hiçbir bilgi göndermez. Kendiliğinden kurduğu bağlantılar yalnızca bu deponun GitHub sürümlerine (api.github.com) güncelleme kontrolü ve bu bilgisayardaki Riot Client'tır (127.0.0.1). Riot hesabına giriş Riot Client tarafından, [Riot'un gizlilik bildirimine](https://www.riotgames.com/tr/privacy-notice) göre yapılır.
 
 ## Notlar
 

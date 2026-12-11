@@ -1,7 +1,15 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
+;
+; Releases are built by .github/workflows/release.yml, which passes the tag's
+; version as /DAppVersion. Code signing happens outside Inno Setup, through
+; SignPath: the app exe is signed before this script packs it, Inno Setup's
+; uninstaller via /DUninstallerDir (below), and the finished Setup exe last.
 
 #define AppName "Riot Account Manager"
-#define AppVersion "0.2.7"
+; Keep in step with Cargo.toml for local builds; the release workflow checks it.
+#ifndef AppVersion
+  #define AppVersion "0.2.8"
+#endif
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"
@@ -39,6 +47,13 @@ RestartApplications=no
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
+#ifdef UninstallerDir
+; Uninstaller signed outside Inno Setup: without a SignTool, the first compile
+; only writes the unsigned uninstaller (uninst-*.e32) to this folder and stops;
+; once it is signed there, the next compile embeds it.
+SignedUninstaller=yes
+SignedUninstallerDir={#UninstallerDir}
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -61,9 +76,9 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; shellexec goes through ShellExecute, which shows the UAC prompt instead.
 ; An elevated installer passes its rights on (runascurrentuser), so no prompt.
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
-; In-app updates run this installer with /SILENT; start the new version
-; afterwards. winget and other unattended installs use /VERYSILENT and don't.
-Filename: "{app}\{#AppExeName}"; Flags: nowait shellexec runascurrentuser; Check: StartedByUpdater
+; In-app updates start the new version afterwards, back in the tray if the old
+; one was there. winget and other unattended installs don't.
+Filename: "{app}\{#AppExeName}"; Parameters: "{code:RestartParams}"; Flags: nowait shellexec runascurrentuser; Check: StartedByUpdater
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhidden; RunOnceId: "StopApp"
@@ -71,12 +86,29 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhi
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""{#AppName}"" /F"; Flags: runhidden; RunOnceId: "RemoveAutostart"
 
 [Code]
-function StartedByUpdater: Boolean;
+function HasParam(const Name: String): Boolean;
 var
   I: Integer;
 begin
   Result := False;
   for I := 1 to ParamCount do
-    if CompareText(ParamStr(I), '/SILENT') = 0 then
+    if CompareText(ParamStr(I), Name) = 0 then
       Result := True;
+end;
+
+// The app runs its updates with /UPDATER (/VERYSILENT for automatic ones,
+// /SILENT with a progress window for "Update now"). Older app versions pass
+// only /SILENT, which no other caller uses, so that still counts.
+function StartedByUpdater: Boolean;
+begin
+  Result := WizardSilent and (HasParam('/UPDATER') or HasParam('/SILENT'));
+end;
+
+// /TRAY: the app was hidden in the tray when it updated itself.
+function RestartParams(Param: String): String;
+begin
+  if HasParam('/TRAY') then
+    Result := '--tray'
+  else
+    Result := '';
 end;

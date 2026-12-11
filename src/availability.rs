@@ -65,8 +65,15 @@ fn from_metadata(game: &Game) -> Availability {
     }
 }
 
-/// Riot Client patch state -> availability; `None` for transient states that
-/// say nothing about the installed build.
+/// Riot Client patch state (`PatchProxyState` in the client's `/help` schema)
+/// -> availability; `None` for transient states that say nothing about the
+/// installed build.
+///
+/// Grouped as Riot Client's own Play button reads them (its UI bundle switches
+/// on the same field): `NotInstalled` shows Install, `OutOfDate` / `Paused` /
+/// `NeedsRepair` show Update, `Updating` / `Repairing` / `DependencyUpdate`
+/// are a patch in progress. Unlisted states (`StatusError`, future ones) count
+/// as an update so a launch never presses Play into them.
 pub fn from_patch_state(state: &str) -> Option<Availability> {
     match state {
         "UpToDate" => Some(Availability::Ready),
@@ -111,4 +118,36 @@ pub fn watch(notify: impl Fn() + Send + 'static) -> Arc<Mutex<Snapshot>> {
         }
     });
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patch_states_map_to_what_the_play_button_needs() {
+        assert_eq!(from_patch_state("UpToDate"), Some(Availability::Ready));
+        assert_eq!(
+            from_patch_state("NotInstalled"),
+            Some(Availability::NotInstalled)
+        );
+        for state in [
+            "OutOfDate",
+            "Paused",
+            "NeedsRepair",
+            "Updating",
+            "Repairing",
+            "DependencyUpdate",
+            "StatusError",
+        ] {
+            assert_eq!(
+                from_patch_state(state),
+                Some(Availability::NeedsUpdate),
+                "{state}"
+            );
+        }
+        for state in ["CheckingForUpdate", "Initializing", "Unknown"] {
+            assert_eq!(from_patch_state(state), None, "{state}");
+        }
+    }
 }

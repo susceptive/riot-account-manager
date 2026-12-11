@@ -1,5 +1,7 @@
 //! Non-secret preferences, readable before the vault is unlocked.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -23,8 +25,17 @@ pub struct Settings {
     /// when off, `close_to_tray` decides silently.
     #[serde(default = "default_true")]
     pub ask_on_close: bool,
+    /// Download new versions in the background and install them silently when
+    /// the app is idle; when off, the banner's "Update now" does it.
+    #[serde(default = "default_true")]
+    pub auto_update: bool,
     #[serde(default)]
     pub light_theme: bool,
+    /// Account id -> global shortcut ("Ctrl+Alt+1"). Kept here rather than in
+    /// the vault so shortcuts can be registered while it is locked; holds no
+    /// names or credentials. Unparsable entries are ignored.
+    #[serde(default)]
+    pub hotkeys: BTreeMap<u64, String>,
 }
 
 fn default_true() -> bool {
