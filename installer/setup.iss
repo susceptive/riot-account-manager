@@ -1,15 +1,7 @@
 ; Build: ISCC.exe /DAppExe=<path to RiotAccountManager.exe> installer\setup.iss
-;
-; Releases are built by .github/workflows/release.yml, which passes the tag's
-; version as /DAppVersion. Code signing happens outside Inno Setup, through
-; SignPath: the app exe is signed before this script packs it, Inno Setup's
-; uninstaller via /DUninstallerDir (below), and the finished Setup exe last.
 
 #define AppName "Riot Account Manager"
-; Keep in step with Cargo.toml for local builds; the release workflow checks it.
-#ifndef AppVersion
-  #define AppVersion "0.2.8"
-#endif
+#define AppVersion "0.2.8"
 #define AppExeName "RiotAccountManager.exe"
 #ifndef AppExe
   #define AppExe "..\target\release\RiotAccountManager.exe"
@@ -47,13 +39,6 @@ RestartApplications=no
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
 VersionInfoDescription={#AppName} Setup
-#ifdef UninstallerDir
-; Uninstaller signed outside Inno Setup: without a SignTool, the first compile
-; only writes the unsigned uninstaller (uninst-*.e32) to this folder and stops;
-; once it is signed there, the next compile embeds it.
-SignedUninstaller=yes
-SignedUninstallerDir={#UninstallerDir}
-#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

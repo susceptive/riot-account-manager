@@ -23,7 +23,7 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 
 1. [Son sürümden](../../releases/latest) `RiotAccountManager-Setup-x.y.z.exe` dosyasını indir.
 2. Çalıştır. Tüm kullanıcılar için ya da sadece kendin için kurabilir, masaüstü kısayolu isteyip istemediğini seçebilirsin.
-3. Proje onaylandığında sürümler [SignPath Foundation](https://signpath.org) üzerinden kod imzalı çıkacak; o zamana kadar Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir. İmzalı yeni bir sürüm de SmartScreen'de itibar kazanana kadar bir süre bu uyarıyı alabilir. "Ek bilgi"ye, sonra "Yine de çalıştır"a tıkla.
+3. Kurulum dosyası kod imzalı olmadığı için Windows SmartScreen "bilinmeyen yayıncı" uyarısı verebilir. "Ek bilgi"ye, sonra "Yine de çalıştır"a tıkla.
 
 Ya da SmartScreen uyarısı olmadan [winget](https://learn.microsoft.com/windows/package-manager/winget/) ile kur:
 
@@ -61,19 +61,6 @@ ISCC.exe installer\setup.iss
 ```
 
 Testler için `cargo test`.
-
-Sürümleri, `Cargo.toml`'daki sürümle aynı bir `v*` etiketi gönderilince [`.github/workflows/release.yml`](.github/workflows/release.yml) derliyor. Programı, kaldırıcıyı ve kurulum dosyasını SignPath'e imzalatıyor, yayınlanmak üzere taslak bir sürüm bırakıyor.
-
-## Code signing policy (kod imzalama politikası)
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Ücretsiz kod imzalamayı SignPath.io, sertifikayı SignPath Foundation sağlıyor (proje onaylandığında).
-
-- Kod yazanlar ve inceleyenler: [susceptive](https://github.com/susceptive)
-- İmza onaylayanlar: [susceptive](https://github.com/susceptive)
-
-İmzalı her sürüm bu depodan GitHub Actions ile derleniyor ve SignPath'te elle onaylanıyor.
-
-Gizlilik: Bu program, kullanıcı ya da onu kuran veya çalıştıran kişi özellikle istemedikçe başka ağ sistemlerine hiçbir bilgi göndermez. Kendiliğinden kurduğu bağlantılar yalnızca bu deponun GitHub sürümlerine (api.github.com) güncelleme kontrolü ve bu bilgisayardaki Riot Client'tır (127.0.0.1). Riot hesabına giriş Riot Client tarafından, [Riot'un gizlilik bildirimine](https://www.riotgames.com/tr/privacy-notice) göre yapılır.
 
 ## Notlar
 
