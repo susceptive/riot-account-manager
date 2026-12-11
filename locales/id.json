@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client tidak terbuka tepat waktu. Coba lagi.",
   "err_focus_lost": "Ada jendela lain yang menghalangi, jadi proses masuk dihentikan agar kata sandimu tetap aman. Coba lagi.",
   "err_login_failed": "Proses masuk belum selesai. Periksa nama pengguna dan kata sandi, atau selesaikan di Riot Client.",
+  "err_client_closed": "Riot Client ditutup sebelum proses masuk selesai.",
   "err_launch_other": "Ada yang salah: {detail}",
   "err_needs_admin": "Riot Client diatur untuk berjalan sebagai administrator, jadi aplikasi ini juga butuh hak administrator.",
   "restart_admin": "Mulai ulang sebagai administrator",

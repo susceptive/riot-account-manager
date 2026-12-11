@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client nie otworzył się na czas. Spróbuj ponownie.",
   "err_focus_lost": "Przeszkodziło inne okno, więc logowanie zostało zatrzymane, żeby chronić twoje hasło. Spróbuj ponownie.",
   "err_login_failed": "Logowanie się nie zakończyło. Sprawdź nazwę użytkownika i hasło albo dokończ logowanie w Riot Client.",
+  "err_client_closed": "Riot Client został zamknięty przed zakończeniem logowania.",
   "err_launch_other": "Coś poszło nie tak: {detail}",
   "err_needs_admin": "Riot Client jest ustawiony tak, by działał jako administrator, więc ta aplikacja też potrzebuje uprawnień administratora.",
   "restart_admin": "Uruchom ponownie jako administrator",

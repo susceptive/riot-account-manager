@@ -82,6 +82,7 @@
   "err_window_timeout": "A Riot Client nem nyílt meg időben. Próbáld újra.",
   "err_focus_lost": "Egy másik ablak útba került, ezért a bejelentkezés leállt, hogy a jelszavad biztonságban maradjon. Próbáld újra.",
   "err_login_failed": "A bejelentkezés nem fejeződött be. Ellenőrizd a felhasználónevet és a jelszót, vagy fejezd be a Riot Clientben.",
+  "err_client_closed": "A Riot Client bezárult, mielőtt a bejelentkezés befejeződött volna.",
   "err_launch_other": "Valami hiba történt: {detail}",
   "err_needs_admin": "A Riot Client rendszergazdaként fut, ezért ennek az alkalmazásnak is rendszergazdai jog kell.",
   "restart_admin": "Újraindítás rendszergazdaként",

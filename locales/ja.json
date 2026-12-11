@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Clientが時間内に開きませんでした。もう一度試してください。",
   "err_focus_lost": "ほかのウィンドウがじゃまをしたので、パスワードを守るためにサインインを止めました。もう一度試してください。",
   "err_login_failed": "サインインが終わりませんでした。ユーザー名とパスワードを確かめるか、Riot Clientでサインインを終えてください。",
+  "err_client_closed": "サインインが終わる前にRiot Clientが閉じられました。",
   "err_launch_other": "問題が起きました: {detail}",
   "err_needs_admin": "Riot Clientは管理者として実行する設定になっています。このアプリにも管理者権限が必要です。",
   "restart_admin": "管理者として再起動",

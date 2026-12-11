@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client 沒有及時開啟。請再試一次。",
   "err_focus_lost": "有其他視窗擋住了，為了保護你的密碼，已停止登入。請再試一次。",
   "err_login_failed": "登入沒有完成。請檢查使用者名稱和密碼，或在 Riot Client 中完成登入。",
+  "err_client_closed": "登入完成前 Riot Client 被關閉了。",
   "err_launch_other": "發生問題：{detail}",
   "err_needs_admin": "Riot Client 被設定為以系統管理員身分執行，所以本應用程式也需要系統管理員權限。",
   "restart_admin": "以系統管理員身分重新啟動",

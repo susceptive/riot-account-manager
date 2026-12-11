@@ -4,7 +4,9 @@
 //! 2. Close Riot Client and game lobbies, drop the remembered Riot session.
 //! 3. Start Riot Client with `--launch-product`.
 //! 4. Find the sign-in form via UI Automation and type the credentials.
-//! 5. Confirm sign-in through the client's local API.
+//! 5. Confirm sign-in through the client's local API; credentials it refused
+//!    (a stray key press while typing, ...) or Riot Client being closed end
+//!    the run right away.
 //! 6. Start the game through the same API unless it is already starting; if
 //!    Riot Client is updating it, wait for the update and start it then. An
 //!    update nobody started is started through the same API, and a game that
@@ -46,8 +48,13 @@ const WINDOW_TIMEOUT: Duration = Duration::from_secs(90);
 const FORM_TIMEOUT: Duration = Duration::from_secs(45);
 /// Enough to type a two-factor code.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
-/// Password box still visible this long after submit = credentials rejected.
+/// Password box still visible this long after submit = credentials rejected,
+/// for a client whose API doesn't say so (see [`RiotApi::sign_in_attempt`]).
 const WRONG_PASSWORD_AFTER: Duration = Duration::from_secs(20);
+/// Wait this long for the sign-in page to start its attempt before typing.
+const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
+/// No Riot Client window for this long during sign-in = the user closed it.
+const CLOSED_AFTER: Duration = Duration::from_secs(3);
 /// Lets `--launch-product` start the game on its own after sign-in.
 const AUTO_LAUNCH_GRACE: Duration = Duration::from_secs(6);
 /// Keep asking the client to launch while it finishes loading.
@@ -98,6 +105,8 @@ pub enum LaunchError {
     WindowTimeout,
     FocusLost,
     LoginFailed,
+    /// Riot Client was closed before sign-in finished.
+    ClientClosed,
     /// Riot Client runs as administrator, so this app must be elevated too.
     NeedsAdmin,
     /// Signed in, but the client never accepted the launch request.
@@ -276,7 +285,12 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     });
 
     p.step(Step::SignIn);
-    let hwnd = match &form {
+    // The attempt the credentials go to; a changed one means they were refused.
+    let sent = wait_until(ATTEMPT_TIMEOUT, || {
+        let attempt = RiotApi::from_lockfile()?.sign_in_attempt()?;
+        attempt.awaiting_credentials.then_some(attempt.id?)
+    });
+    match &form {
         Some((hwnd, fields)) => {
             // Another window grabbing the foreground mid-way stops typing (the
             // password must not land elsewhere); bring Riot back and start over.
@@ -290,33 +304,49 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
                     other => break other?,
                 }
             }
-            *hwnd
         }
         None => {
             // Accessibility tree unavailable: rely on the form's initial focus on the username box.
             let hwnd = riot_window().ok_or(LaunchError::WindowTimeout)?;
             sign_in_blind(hwnd, req)?;
-            hwnd
         }
-    };
+    }
 
     // Checked through the client's API: language-independent, and also covers a
     // two-factor code typed by the user.
     let submitted_at = Instant::now();
-    let signed_in = wait_until(LOGIN_TIMEOUT, || {
-        if RiotApi::from_lockfile().is_some_and(|api| api.signed_in()) {
-            return Some(true);
+    let mut window_seen = submitted_at;
+    let outcome = wait_until(LOGIN_TIMEOUT, || {
+        let api = RiotApi::from_lockfile();
+        let signed_in = || api.as_ref().is_some_and(RiotApi::signed_in);
+        if signed_in() {
+            return Some(Ok(()));
         }
-        let rejected = submitted_at.elapsed() > WRONG_PASSWORD_AFTER
+        // Minimized still counts; closing it leaves Riot Client in the tray.
+        if window::has_window(&process::pids_named(RIOT_UX_PROCESSES)) {
+            window_seen = Instant::now();
+        } else if window_seen.elapsed() >= CLOSED_AFTER {
+            return Some(Err(LaunchError::ClientClosed));
+        }
+        let refused = sent.as_deref().is_some_and(|sent| {
+            api.as_ref()
+                .and_then(RiotApi::sign_in_attempt)
+                .is_some_and(|a| a.refused_since(sent))
+        }) || (submitted_at.elapsed() > WRONG_PASSWORD_AFTER
             && form.is_some()
-            && uia
-                .as_ref()
-                .is_some_and(|u| u.login_fields(riot_window().unwrap_or(hwnd)).is_some());
-        rejected.then_some(false)
+            && riot_window()
+                .zip(uia.as_ref())
+                .is_some_and(|(hwnd, u)| u.login_fields(hwnd).is_some()));
+        // The page also starts a new attempt once signed in.
+        refused.then(|| {
+            if signed_in() {
+                Ok(())
+            } else {
+                Err(LaunchError::LoginFailed)
+            }
+        })
     });
-    if signed_in != Some(true) {
-        return Err(LaunchError::LoginFailed);
-    }
+    outcome.unwrap_or(Err(LaunchError::LoginFailed))?;
 
     p.step(Step::Game);
     let running = || {

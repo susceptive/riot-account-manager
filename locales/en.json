@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client didn't open in time. Try again.",
   "err_focus_lost": "Another window got in the way, so sign-in stopped to keep your password safe. Try again.",
   "err_login_failed": "Sign-in didn't finish. Check the username and password, or finish it in Riot Client.",
+  "err_client_closed": "Riot Client was closed before sign-in finished.",
   "err_launch_other": "Something went wrong: {detail}",
   "err_needs_admin": "Riot Client is set to run as administrator, so this app needs administrator rights too.",
   "restart_admin": "Restart as administrator",

@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client zamanında açılmadı. Tekrar dene.",
   "err_focus_lost": "Başka bir pencere araya girdi. Şifren güvende kalsın diye giriş durduruldu. Tekrar dene.",
   "err_login_failed": "Giriş tamamlanmadı. Kullanıcı adını ve şifreyi kontrol et ya da girişi Riot Client'ta bitir.",
+  "err_client_closed": "Riot Client, giriş tamamlanmadan kapatıldı.",
   "err_launch_other": "Bir şeyler ters gitti: {detail}",
   "err_needs_admin": "Riot Client yönetici olarak çalışacak şekilde ayarlı. Bu yüzden bu uygulamanın da yönetici izni olmalı.",
   "restart_admin": "Yönetici olarak yeniden başlat",

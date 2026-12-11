@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client se neotevřel včas. Zkus to znovu.",
   "err_focus_lost": "Do cesty se připletlo jiné okno, a tak se přihlašování zastavilo, aby tvoje heslo zůstalo v bezpečí. Zkus to znovu.",
   "err_login_failed": "Přihlášení se nedokončilo. Zkontroluj uživatelské jméno a heslo, nebo přihlášení dokonči v aplikaci Riot Client.",
+  "err_client_closed": "Riot Client se zavřel dřív, než se přihlášení dokončilo.",
   "err_launch_other": "Něco se pokazilo: {detail}",
   "err_needs_admin": "Riot Client je nastavený tak, aby běžel jako správce, takže tahle aplikace potřebuje práva správce taky.",
   "restart_admin": "Restartovat jako správce",

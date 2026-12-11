@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client hat sich nicht rechtzeitig geöffnet. Versuch es noch mal.",
   "err_focus_lost": "Ein anderes Fenster ist dazwischengekommen. Die Anmeldung wurde gestoppt, damit dein Passwort sicher bleibt. Versuch es noch mal.",
   "err_login_failed": "Die Anmeldung hat nicht geklappt. Prüf Benutzername und Passwort oder schließ die Anmeldung im Riot Client ab.",
+  "err_client_closed": "Riot Client wurde geschlossen, bevor die Anmeldung fertig war.",
   "err_launch_other": "Etwas ist schiefgelaufen: {detail}",
   "err_needs_admin": "Riot Client ist so eingestellt, dass er als Administrator läuft. Diese App braucht deshalb auch Administratorrechte.",
   "restart_admin": "Als Administrator neu starten",

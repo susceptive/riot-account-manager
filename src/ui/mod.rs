@@ -216,6 +216,7 @@ fn launch_error(tr: &I18n, e: &LaunchError) -> String {
         LaunchError::WindowTimeout => tr.t("err_window_timeout").into(),
         LaunchError::FocusLost => tr.t("err_focus_lost").into(),
         LaunchError::LoginFailed => tr.t("err_login_failed").into(),
+        LaunchError::ClientClosed => tr.t("err_client_closed").into(),
         LaunchError::NeedsAdmin => tr.t("err_needs_admin").into(),
         // `Superseded` and `InstallDeclined` never reach a dialog; they map
         // here for completeness.

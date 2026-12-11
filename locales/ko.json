@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client가 제시간에 열리지 않았어요. 다시 해 보세요.",
   "err_focus_lost": "다른 창이 끼어들어서, 비밀번호를 지키려고 로그인을 멈췄어요. 다시 해 보세요.",
   "err_login_failed": "로그인이 끝나지 않았어요. 사용자 이름과 비밀번호를 확인하거나, Riot Client에서 마저 로그인하세요.",
+  "err_client_closed": "로그인이 끝나기 전에 Riot Client가 닫혔어요.",
   "err_launch_other": "문제가 생겼어요: {detail}",
   "err_needs_admin": "Riot Client가 관리자 권한으로 실행되도록 설정되어 있어요. 이 앱도 관리자 권한이 필요해요.",
   "restart_admin": "관리자 권한으로 다시 시작",

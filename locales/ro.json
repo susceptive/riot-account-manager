@@ -82,6 +82,7 @@
   "err_window_timeout": "Riot Client nu s-a deschis la timp. Încearcă din nou.",
   "err_focus_lost": "O altă fereastră a încurcat lucrurile, așa că am oprit conectarea ca să-ți protejăm parola. Încearcă din nou.",
   "err_login_failed": "Conectarea nu s-a terminat. Verifică numele de utilizator și parola sau termin-o în Riot Client.",
+  "err_client_closed": "Riot Client a fost închis înainte ca conectarea să se termine.",
   "err_launch_other": "Ceva n-a mers bine: {detail}",
   "err_needs_admin": "Riot Client este setat să ruleze ca administrator, deci și aplicația asta are nevoie de drepturi de administrator.",
   "restart_admin": "Repornește ca administrator",

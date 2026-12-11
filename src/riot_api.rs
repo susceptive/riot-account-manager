@@ -1,6 +1,7 @@
 //! Riot Client local HTTPS API (endpoint from its lockfile).
 //!
 //! Confirms sign-in (`GET /rso-auth/v1/authorization` is 200 once signed in),
+//! spots a refused one (see [`SignInAttempt`]),
 //! starts games (`POST /product-launcher/v1/products/{p}/patchlines/{l}`) and
 //! installs them (see [`RiotApi::install_product`]), all language-independent.
 //! Only talks to 127.0.0.1; the client's certificate
@@ -77,6 +78,41 @@ fn decode_presence_private(private: &str) -> Option<serde_json::Value> {
     value.is_object().then_some(value)
 }
 
+/// Riot Client's sign-in attempt (`GET /rso-authenticator/v1/authentication`).
+/// Its sign-in page answers refused credentials (wrong password, rate limit,
+/// ...) by deleting the attempt and starting a new one, which also empties the
+/// password box; so an attempt that changed after the credentials were sent
+/// means they were refused, however briefly `error` showed.
+pub struct SignInAttempt {
+    /// `suuid` and `timestamp`, fixed for the attempt's life; `None` between
+    /// attempts.
+    pub id: Option<String>,
+    /// Waiting for a username and password (`type` `auth`), as opposed to a
+    /// two-factor code, success, ...
+    pub awaiting_credentials: bool,
+    /// The service refused the attempt (`error`, e.g. `auth_failure`).
+    pub refused: bool,
+}
+
+impl SignInAttempt {
+    fn of(v: &serde_json::Value) -> Self {
+        let text = |key: &str| v.get(key).and_then(|v| v.as_str()).unwrap_or_default();
+        let suuid = text("suuid");
+        Self {
+            id: (!suuid.is_empty()).then(|| format!("{suuid}/{}", text("timestamp"))),
+            awaiting_credentials: text("type") == "auth",
+            refused: !text("error").is_empty(),
+        }
+    }
+
+    /// Whether the credentials sent in attempt `sent` (an [`Self::id`]) were
+    /// refused. A gap between attempts is not an answer yet.
+    pub fn refused_since(&self, sent: &str) -> bool {
+        self.refused
+            || (self.awaiting_credentials && self.id.as_deref().is_some_and(|id| id != sent))
+    }
+}
+
 fn lockfile() -> Option<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA")?;
     Some(PathBuf::from(local).join(r"Riot Games\Riot Client\Config\lockfile"))
@@ -147,6 +183,11 @@ impl RiotApi {
     pub fn signed_in(&self) -> bool {
         self.request("GET", "/rso-auth/v1/authorization", &[])
             .is_some_and(|(s, _)| s == 200)
+    }
+
+    pub fn sign_in_attempt(&self) -> Option<SignInAttempt> {
+        self.get_json("/rso-authenticator/v1/authentication")
+            .map(|v| SignInAttempt::of(&v))
     }
 
     pub fn launch_product(&self, product: &str, patchline: &str) -> bool {
@@ -286,6 +327,23 @@ impl RiotApi {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn refused_when_the_attempt_errs_or_restarts() {
+        let attempt = |kind: &str, error: &str, suuid: &str| {
+            SignInAttempt::of(
+                &json!({ "type": kind, "error": error, "suuid": suuid, "timestamp": "1" }),
+            )
+        };
+        let sent = "a/1";
+        // Still checking the credentials, or asking for a two-factor code.
+        assert!(!attempt("auth", "", "a").refused_since(sent));
+        assert!(!attempt("multifactor", "", "a").refused_since(sent));
+        // Refused, then dropped and started again by the sign-in page.
+        assert!(attempt("auth", "auth_failure", "a").refused_since(sent));
+        assert!(!attempt("", "", "").refused_since(sent));
+        assert!(attempt("auth", "", "b").refused_since(sent));
+    }
 
     #[test]
     fn install_follows_the_patchline_alias_and_root() {
