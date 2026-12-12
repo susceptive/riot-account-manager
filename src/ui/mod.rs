@@ -151,10 +151,14 @@ enum LaunchState {
     Running(Step),
     /// Signed in, waiting for Riot Client to finish updating the game;
     /// `manual` when the user has to press Update there.
-    Updating { manual: bool },
+    Updating {
+        manual: bool,
+    },
     /// Signed in, waiting for Riot Client to install the game; `manual` when
     /// the user has to press Install there.
-    Installing { manual: bool },
+    Installing {
+        manual: bool,
+    },
     Done(Instant),
     Failed(LaunchError),
 }
@@ -224,9 +228,7 @@ fn launch_error(tr: &I18n, e: &LaunchError) -> String {
         LaunchError::NeedsAdmin => tr.t("err_needs_admin").into(),
         // `Superseded` and `InstallDeclined` never reach a dialog; they map
         // here for completeness.
-        LaunchError::GameLaunchFailed
-        | LaunchError::Superseded
-        | LaunchError::InstallDeclined => {
+        LaunchError::GameLaunchFailed | LaunchError::Superseded | LaunchError::InstallDeclined => {
             tr.t("err_game_launch_failed").into()
         }
         LaunchError::Other(d) => tr.tf("err_launch_other", &[("detail", d)]),

@@ -1,7 +1,7 @@
 use eframe::egui::{
     self, Align, Align2, Atom, Button, Color32, ColorImage, CornerRadius, Frame, Layout, Margin,
-    Rect, Response, RichText, Sense, Stroke, TextEdit, TextureHandle, Ui,
-    load::SizedTexture, pos2, vec2,
+    Rect, Response, RichText, Sense, Stroke, TextEdit, TextureHandle, Ui, load::SizedTexture, pos2,
+    vec2,
 };
 
 use super::icons::{self, Icon};

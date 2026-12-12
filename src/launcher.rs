@@ -155,19 +155,45 @@ pub struct Request {
     pub install: bool,
 }
 
-/// Path registered by the Riot installer, else the default install path.
+/// First existing of: the paths Riot's installer recorded, a `Riot Client`
+/// folder above an installed game, the default install path. Records outlive
+/// the files (uninstalling a game can take Riot Client with it while
+/// `RiotClientInstalls.json` still points there).
 pub fn detect_client() -> Option<PathBuf> {
-    let installs = crate::paths::riot_program_data().join("RiotClientInstalls.json");
-    let registered = std::fs::read(installs)
+    let recorded = std::fs::read(crate::paths::riot_program_data().join("RiotClientInstalls.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        .and_then(|v| {
-            ["rc_default", "rc_live", "rc_beta"]
-                .iter()
-                .filter_map(|k| v.get(k)?.as_str().map(PathBuf::from))
-                .find(|p| p.is_file())
+        .map(|v| recorded_clients(&v))
+        .unwrap_or_default();
+    let beside_games = GAMES
+        .iter()
+        .filter_map(availability::install_dir)
+        .flat_map(|dir| {
+            dir.ancestors()
+                .skip(1)
+                .map(|d| d.join(r"Riot Client\RiotClientServices.exe"))
+                .collect::<Vec<_>>()
         });
-    registered.or_else(|| Some(PathBuf::from(DEFAULT_CLIENT)).filter(|p| p.is_file()))
+    recorded
+        .into_iter()
+        .chain(beside_games)
+        .chain([PathBuf::from(DEFAULT_CLIENT)])
+        .find(|p| p.is_file())
+}
+
+/// Client paths in `RiotClientInstalls.json`, preferred ones first.
+fn recorded_clients(installs: &serde_json::Value) -> Vec<PathBuf> {
+    let named = ["rc_default", "rc_live", "rc_beta"]
+        .iter()
+        .filter_map(|k| installs.get(k));
+    let mapped = ["patchlines", "associated_client"]
+        .iter()
+        .filter_map(|k| installs.get(k)?.as_object())
+        .flat_map(|m| m.values());
+    named
+        .chain(mapped)
+        .filter_map(|v| v.as_str().map(PathBuf::from))
+        .collect()
 }
 
 pub fn resolve_client(override_path: Option<&str>) -> Option<PathBuf> {

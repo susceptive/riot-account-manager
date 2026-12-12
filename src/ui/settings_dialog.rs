@@ -219,12 +219,19 @@ impl App {
             self.settings.riot_client_path = (!p.is_empty()).then(|| p.to_owned());
             self.settings.save();
         }
+        // A failed search keeps the path the user set.
         if detect {
-            self.settings.riot_client_path = None;
-            self.client_path_edit = launcher::detect_client()
-                .map(|p| p.display().to_string())
-                .unwrap_or_default();
-            self.settings.save();
+            match launcher::detect_client() {
+                Some(p) => {
+                    self.settings.riot_client_path = None;
+                    self.client_path_edit = p.display().to_string();
+                    self.settings.save();
+                }
+                None => {
+                    let msg = self.tr.t("err_client_not_found").to_owned();
+                    self.toast(msg);
+                }
+            }
         }
         if let Some(on) = autostart_changed {
             if let Err(e) = platform::autostart::set_enabled(on) {
