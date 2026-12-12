@@ -9,6 +9,7 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 ## Özellikler
 
 - İstediğin kadar Riot hesabı arasında tek tıkla geçiş.
+- Giriş başarısız olursa (ör. şifre yanlışsa ya da yazılırken araya bir tuş karıştıysa) veya Riot Client yarıda kapatılırsa uygulama bunu bildiriyor ve "Tekrar dene" sunuyor.
 - Her hesap kendi oyununu hatırlıyor: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra veya 2XKO. Kurulu olmayan ya da güncelleme bekleyen oyunlar gri görünüyor. Kurulu olmayan bir oyunu başlatınca Riot Client üzerinden kurmayı teklif ediyor; bekleyen güncellemeleri kendisi başlatıyor.
 - Her hesaba global kısayol (ör. Ctrl+Alt+1): uygulama tepsideyken bile o hesabı başlatıyor. Kasa kilitliyken kısayol sadece kilit ekranını açıyor, ana şifreyi girince hesabı başlatıyor.
 - Sıradayken, şampiyon veya ajan seçimindeyken ya da maçtayken hesap değiştirme kapalı. Yanlışlıkla dodge veya maçtan çıkma cezası almazsın. Uygulamayı maçın ortasında açsan bile bunu algılıyor.

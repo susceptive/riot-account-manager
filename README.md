@@ -9,6 +9,7 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and only e
 ## Features
 
 - One-click switching between any number of Riot accounts.
+- If sign-in fails, for example because the password is wrong or a stray key press got into it, or Riot Client is closed halfway through, the app tells you and offers Try again.
 - Each account remembers its game: League of Legends, VALORANT, Teamfight Tactics, Legends of Runeterra or 2XKO. Games that aren't installed or need an update show up gray. Playing a game that isn't installed offers to install it through Riot Client; pending updates are started for you.
 - Global shortcut per account (for example Ctrl+Alt+1) that starts it even while the app sits in the tray. While the vault is locked, the shortcut only opens the unlock screen and starts the account once you've entered the master password.
 - Switching is blocked while you're in queue, in champion or agent select, or in a match, so you can't get a dodge or leaver penalty by accident. This works even if you open the app in the middle of a game.
