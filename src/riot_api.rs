@@ -223,6 +223,15 @@ impl RiotApi {
             .map(|v| SignInAttempt::of(&v))
     }
 
+    /// The client's own Quit (`POST /process-control/v1/process/quit`, served
+    /// by Riot Client and League Client alike; no "games running" dialog).
+    /// `false` only if the client refused; one that closes before answering
+    /// counts as quitting.
+    pub fn quit(&self) -> bool {
+        self.request("POST", "/process-control/v1/process/quit", &[])
+            .is_none_or(|(s, _)| (200..300).contains(&s))
+    }
+
     pub fn launch_product(&self, product: &str, patchline: &str) -> bool {
         let path = format!("/product-launcher/v1/products/{product}/patchlines/{patchline}");
         self.request("POST", &path, b"{}")

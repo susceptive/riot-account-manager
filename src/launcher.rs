@@ -1,7 +1,8 @@
 //! Account switch, sign-in and game launch, run on a worker thread.
 //!
 //! 1. Refuse if queued, in select or in a match (see [`crate::game_state`]).
-//! 2. Close Riot Client and game lobbies, drop the remembered Riot session.
+//! 2. Close Riot Client and game lobbies (through their own Quit first, see
+//!    [`quit_gracefully`]), drop the remembered Riot session.
 //! 3. Start Riot Client with `--launch-product`.
 //! 4. Find the sign-in form via UI Automation and type the credentials.
 //! 5. Confirm sign-in through the client's local API; credentials it refused
@@ -58,6 +59,8 @@ const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
 /// No Riot Client window for this long = the user closed it. Covers the
 /// window being recreated while the client boots.
 const CLOSED_AFTER: Duration = Duration::from_secs(4);
+/// How long League Client and Riot Client each get to close through their own Quit.
+const QUIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Lets `--launch-product` start the game on its own after sign-in.
 const AUTO_LAUNCH_GRACE: Duration = Duration::from_secs(6);
 /// Keep asking the client to launch while it finishes loading.
@@ -296,6 +299,36 @@ fn start_client(req: &Request) -> Result<(), LaunchError> {
         })
 }
 
+/// Closes League Client, then Riot Client, through their own Quit so they end
+/// their Vanguard session. Killed instead, Vanguard's service (`vgc`) outlives
+/// them and the next Riot Client start can wait ~40 s for it to restart.
+/// Whatever is still running afterwards is left to the caller to kill.
+fn quit_gracefully() {
+    // League Client first: it runs on top of Riot Client.
+    if let Some(league) = GAMES.iter().find(|g| g.product == "league_of_legends") {
+        // Its lockfile sits next to `LeagueClientUx.exe`.
+        let api = process::pids_named(&["LeagueClientUx.exe"])
+            .first()
+            .and_then(|&pid| process::image_path(pid))
+            .and_then(|exe| RiotApi::from_lockfile_at(&exe.parent()?.join("lockfile")));
+        quit_and_wait(api, league.client_processes);
+    }
+    // A lockfile left behind by a killed client must not cost a wait.
+    let services = &["RiotClientServices.exe"];
+    let api = (!process::pids_named(services).is_empty())
+        .then(RiotApi::from_lockfile)
+        .flatten();
+    quit_and_wait(api, services);
+}
+
+fn quit_and_wait(api: Option<RiotApi>, processes: &[&str]) {
+    if api.is_some_and(|api| api.quit()) {
+        wait_until(QUIT_TIMEOUT, || {
+            process::pids_named(processes).is_empty().then_some(())
+        });
+    }
+}
+
 /// "Stay signed in" session; deleting it forces the sign-in form on next start.
 fn forget_riot_session() {
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
@@ -318,8 +351,10 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     }
 
     p.step(Step::Close);
-    // The whole old session goes (client, lobbies, crash handlers, an open game
-    // or one left hanging without a window); nobody is in a match (checked above).
+    quit_gracefully();
+    // Whatever is left of the old session goes (client, lobbies, crash handlers,
+    // an open game or one left hanging without a window); nobody is in a match
+    // (checked above).
     process::kill_pids(&riot_processes(&req.client), 8_000);
     std::thread::sleep(Duration::from_millis(800));
     if !elevated && !process::pids_named(RIOT_CLIENT_PROCESSES).is_empty() {
