@@ -124,6 +124,8 @@ pub enum LaunchError {
 
 pub enum Event {
     Step(Step),
+    /// Signed in as the player with this PUUID.
+    SignedIn(String),
     /// Signed in; Riot Client is updating the game, which starts once the
     /// update finishes. The run goes on without the dialog if it is closed.
     Updating,
@@ -385,6 +387,9 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
         })
     });
     outcome.unwrap_or(Err(LaunchError::LoginFailed))?;
+    if let Some(puuid) = RiotApi::from_lockfile().and_then(|api| api.player()) {
+        p.send(Event::SignedIn(puuid));
+    }
 
     p.step(Step::Game);
     let running = || {

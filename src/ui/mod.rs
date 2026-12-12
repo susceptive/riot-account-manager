@@ -36,6 +36,7 @@ use crate::i18n::{self, I18n, LANGUAGES};
 use crate::launcher::{self, Event, LaunchError, Step};
 use crate::platform;
 use crate::remember;
+use crate::riot_api;
 use crate::settings::Settings;
 use crate::vault::{Account, KdfCost, MIN_MASTER_LEN, Vault, VaultError};
 use icons::Icon;
@@ -76,6 +77,9 @@ pub struct App {
     availability: Arc<Mutex<Snapshot>>,
     /// Queue/select/match state, refreshed in the background. Blocks switching.
     game_state: Arc<Mutex<GameState>>,
+    /// Who Riot Client is signed in with (see [`riot_api::watch_player`]);
+    /// marks that account in the list.
+    player: Arc<Mutex<Option<String>>>,
     /// For title-bar colors and capture exclusion.
     hwnd: Option<windows::Win32::Foundation::HWND>,
     tray: Option<tray::Tray>,
@@ -359,6 +363,10 @@ impl App {
                 let ctx = cc.egui_ctx.clone();
                 game_state::watch(move || ctx.request_repaint())
             },
+            player: {
+                let ctx = cc.egui_ctx.clone();
+                riot_api::watch_player(move || ctx.request_repaint())
+            },
             hwnd,
             tray,
             quitting,
@@ -475,6 +483,13 @@ impl App {
         *self.game_state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn player(&self) -> Option<String> {
+        self.player
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
     fn busy(&self) -> Option<Busy> {
         match self.game_state() {
             GameState::Busy(b) => Some(b),
@@ -587,10 +602,12 @@ impl App {
         }
 
         let mut finished: Option<u64> = None;
+        let mut signed_in: Option<(u64, String)> = None;
         if let Some(view) = &mut self.launch {
             while let Some(ev) = view.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
                 match ev {
                     Event::Step(s) => view.state = LaunchState::Running(s),
+                    Event::SignedIn(puuid) => signed_in = Some((view.account_id, puuid)),
                     Event::Updating | Event::UpdateManual => {
                         // Signed in: the account is in use even if the dialog
                         // is closed before the update finishes.
@@ -625,11 +642,17 @@ impl App {
                 }
             }
         }
+        if let (Some((id, puuid)), Some(vault)) = (signed_in, &mut self.vault)
+            && let Some(a) = vault.data.accounts.iter_mut().find(|a| a.id == id)
+            && a.puuid.as_ref() != Some(&puuid)
+        {
+            a.puuid = Some(puuid);
+            self.persist();
+        }
         if let (Some(id), Some(vault)) = (finished, &mut self.vault) {
             if let Some(a) = vault.data.accounts.iter_mut().find(|a| a.id == id) {
                 a.last_used = now_unix();
             }
-            vault.data.active_id = Some(id);
             self.persist();
         }
     }

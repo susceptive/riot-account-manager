@@ -86,6 +86,10 @@ pub struct Account {
     /// before avatars existed, which get a random one on unlock.
     #[serde(default)]
     pub avatar: Option<u16>,
+    /// Riot's id for the account (PUUID), learned when it signs in through
+    /// this app; tells which account Riot Client is signed in with.
+    #[serde(default)]
+    pub puuid: Option<String>,
 }
 
 impl Drop for Account {
@@ -100,9 +104,6 @@ pub struct VaultData {
     pub accounts: Vec<Account>,
     #[serde(default)]
     pub next_id: u64,
-    /// Last account signed in through this app.
-    #[serde(default)]
-    pub active_id: Option<u64>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -346,6 +347,7 @@ mod tests {
             game: "valorant".into(),
             last_used: 0,
             avatar: Some(3),
+            puuid: None,
         }
     }
 

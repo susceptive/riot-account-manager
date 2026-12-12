@@ -288,6 +288,7 @@ impl App {
                     game: ed.game.to_owned(),
                     last_used: 0,
                     avatar: Some(ed.avatar),
+                    puuid: None,
                 };
                 match ed
                     .id
@@ -295,8 +296,13 @@ impl App {
                 {
                     Some(slot) => {
                         let last_used = slot.last_used;
+                        // Another username is another Riot account.
+                        let puuid = (slot.username == account.username)
+                            .then(|| slot.puuid.take())
+                            .flatten();
                         *slot = account;
                         slot.last_used = last_used;
+                        slot.puuid = puuid;
                     }
                     None => vault.add(account),
                 }
@@ -335,9 +341,6 @@ impl App {
         if confirm {
             if let Some(v) = &mut self.vault {
                 v.data.accounts.retain(|a| a.id != id);
-                if v.data.active_id == Some(id) {
-                    v.data.active_id = None;
-                }
             }
             self.confirm_delete = None;
             self.editor = None;

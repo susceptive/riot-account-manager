@@ -71,13 +71,14 @@ impl App {
                     ui.add_space(28.0);
                     return;
                 }
+                let player = self.player();
                 egui::ScrollArea::vertical()
                     .max_height(max_h - 14.0)
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         for (i, acc) in visible.iter().enumerate() {
-                            let active = vault.data.active_id == Some(acc.id);
+                            let active = acc.puuid.is_some() && acc.puuid == player;
                             if let Some(a) = account_row(
                                 ui,
                                 &self.tr,

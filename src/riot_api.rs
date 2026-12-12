@@ -9,6 +9,8 @@
 //! only.
 
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 
@@ -113,6 +115,31 @@ impl SignInAttempt {
     }
 }
 
+/// How often [`watch_player`] asks Riot Client who is signed in.
+const PLAYER_REFRESH: Duration = Duration::from_secs(3);
+
+/// The PUUID of the player signed in to Riot Client, checked every few
+/// seconds; `None` while nobody is (Riot Client closed or only in the tray,
+/// sign-in form showing). `notify` runs on every change.
+pub fn watch_player(notify: impl Fn() + Send + 'static) -> Arc<Mutex<Option<String>>> {
+    let shared = Arc::new(Mutex::new(None));
+    let out = shared.clone();
+    std::thread::spawn(move || {
+        loop {
+            let next = RiotApi::from_lockfile().and_then(|api| api.player());
+            let changed = {
+                let mut cur = shared.lock().unwrap_or_else(|e| e.into_inner());
+                std::mem::replace(&mut *cur, next.clone()) != next
+            };
+            if changed {
+                notify();
+            }
+            std::thread::sleep(PLAYER_REFRESH);
+        }
+    });
+    out
+}
+
 fn lockfile() -> Option<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA")?;
     Some(PathBuf::from(local).join(r"Riot Games\Riot Client\Config\lockfile"))
@@ -183,6 +210,12 @@ impl RiotApi {
     pub fn signed_in(&self) -> bool {
         self.request("GET", "/rso-auth/v1/authorization", &[])
             .is_some_and(|(s, _)| s == 200)
+    }
+
+    /// PUUID of the signed-in player (`subject`).
+    pub fn player(&self) -> Option<String> {
+        let auth = self.get_json("/rso-auth/v1/authorization")?;
+        auth.get("subject")?.as_str().map(str::to_owned)
     }
 
     pub fn sign_in_attempt(&self) -> Option<SignInAttempt> {

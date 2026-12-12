@@ -147,6 +147,7 @@ mod tests {
             game: "valorant".into(),
             last_used: 123,
             avatar: Some(4),
+            puuid: None,
         }
     }
 
