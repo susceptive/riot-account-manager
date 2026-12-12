@@ -63,7 +63,7 @@ impl App {
         let Some(view) = &self.launch else { return };
         let tr = &self.tr;
         let color = rgb(view.game.color);
-        let (mut close, mut restart, mut install) = (false, false, false);
+        let (mut close, mut restart, mut install, mut retry) = (false, false, false, false);
         Modal::new(Id::unique("launch"))
             .frame(modal_frame())
             .show(&self.ctx, |ui| {
@@ -206,22 +206,35 @@ impl App {
                     LaunchState::Failed(e) => {
                         callout(ui, Icon::Warning, &launch_error(tr, e), theme::ERROR);
                         ui.add_space(6.0);
-                        if matches!(e, LaunchError::NeedsAdmin) {
-                            (close, restart) = button_pair_icon(
-                                ui,
-                                tr.t("close"),
-                                Icon::Shield,
-                                tr.t("restart_admin"),
-                                ACCENT,
-                            );
-                        } else {
-                            close = secondary_button(
-                                ui,
-                                tr.t("close"),
-                                ui.available_width(),
-                                CONTROL_H,
-                            )
-                            .clicked();
+                        match e {
+                            LaunchError::NeedsAdmin => {
+                                (close, restart) = button_pair_icon(
+                                    ui,
+                                    tr.t("close"),
+                                    Icon::Shield,
+                                    tr.t("restart_admin"),
+                                    ACCENT,
+                                );
+                            }
+                            // Fails the same way until the path is set in Settings.
+                            LaunchError::ClientNotFound => {
+                                close = secondary_button(
+                                    ui,
+                                    tr.t("close"),
+                                    ui.available_width(),
+                                    CONTROL_H,
+                                )
+                                .clicked();
+                            }
+                            _ => {
+                                (close, retry) = button_pair_icon(
+                                    ui,
+                                    tr.t("close"),
+                                    Icon::Play,
+                                    tr.t("retry"),
+                                    ACCENT,
+                                );
+                            }
                         }
                     }
                 }
@@ -236,6 +249,11 @@ impl App {
                 }
                 _ => self.run_launch(true),
             }
+            return;
+        }
+        if retry {
+            let id = view.account_id;
+            self.start_launch(id);
             return;
         }
         if restart {

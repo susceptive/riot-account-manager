@@ -5,13 +5,15 @@
 //! 3. Start Riot Client with `--launch-product`.
 //! 4. Find the sign-in form via UI Automation and type the credentials.
 //! 5. Confirm sign-in through the client's local API; credentials it refused
-//!    (a stray key press while typing, ...) or Riot Client being closed end
-//!    the run right away.
+//!    (a stray key press while typing, ...) end the run right away.
 //! 6. Start the game through the same API unless it is already starting; if
 //!    Riot Client is updating it, wait for the update and start it then. An
 //!    update nobody started is started through the same API, and a game that
 //!    is not installed is installed through it (after the user agreed); both
 //!    are then waited out the same way.
+//!
+//! Riot Client closed by the user, at any point after its window showed and
+//! before the game starts, ends the run too (see [`CloseWatch`]).
 //!
 //! Keys are only sent while the Riot Client window is in the foreground; if
 //! focus moves elsewhere, sign-in aborts so the password can't land in another
@@ -53,8 +55,9 @@ const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 const WRONG_PASSWORD_AFTER: Duration = Duration::from_secs(20);
 /// Wait this long for the sign-in page to start its attempt before typing.
 const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
-/// No Riot Client window for this long during sign-in = the user closed it.
-const CLOSED_AFTER: Duration = Duration::from_secs(3);
+/// No Riot Client window for this long = the user closed it. Covers the
+/// window being recreated while the client boots.
+const CLOSED_AFTER: Duration = Duration::from_secs(4);
 /// Lets `--launch-product` start the game on its own after sign-in.
 const AUTO_LAUNCH_GRACE: Duration = Duration::from_secs(6);
 /// Keep asking the client to launch while it finishes loading.
@@ -225,6 +228,34 @@ fn riot_window() -> Option<HWND> {
     window::main_window_of(&process::pids_named(RIOT_UX_PROCESSES))
 }
 
+/// Any Riot Client window, minimized included. Closing it leaves Riot Client
+/// in the tray without one.
+fn riot_open() -> bool {
+    window::has_window(&process::pids_named(RIOT_UX_PROCESSES))
+}
+
+/// Notices the user closing Riot Client: no window of it for `CLOSED_AFTER`.
+struct CloseWatch {
+    seen: Instant,
+}
+
+impl CloseWatch {
+    fn new() -> Self {
+        Self {
+            seen: Instant::now(),
+        }
+    }
+
+    fn check(&mut self) -> Result<(), LaunchError> {
+        if riot_open() {
+            self.seen = Instant::now();
+        } else if self.seen.elapsed() >= CLOSED_AFTER {
+            return Err(LaunchError::ClientClosed);
+        }
+        Ok(())
+    }
+}
+
 fn start_client(req: &Request) -> Result<(), LaunchError> {
     Command::new(&req.client)
         .arg(format!("--launch-product={}", req.game.product))
@@ -276,13 +307,19 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     let _com = ComGuard::init();
     let uia = Automation::new().ok();
     wait_until(WINDOW_TIMEOUT, riot_window).ok_or(LaunchError::WindowTimeout)?;
+    let mut watch = CloseWatch::new();
     // The window may be recreated while the client boots, so re-resolve it on every poll.
-    let form = uia.as_ref().and_then(|uia| {
-        wait_until(FORM_TIMEOUT, || {
+    let form = match &uia {
+        Some(uia) => wait_until(FORM_TIMEOUT, || {
+            if let Err(e) = watch.check() {
+                return Some(Err(e));
+            }
             let hwnd = riot_window()?;
-            uia.login_fields(hwnd).map(|f| (hwnd, f))
+            uia.login_fields(hwnd).map(|f| Ok((hwnd, f)))
         })
-    });
+        .transpose()?,
+        None => None,
+    };
 
     p.step(Step::SignIn);
     // The attempt the credentials go to; a changed one means they were refused.
@@ -301,32 +338,33 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
                     Err(LaunchError::FocusLost) if attempts < FOCUS_ATTEMPTS => {
                         std::thread::sleep(Duration::from_millis(700));
                     }
-                    other => break other?,
+                    other => break other,
                 }
             }
         }
         None => {
             // Accessibility tree unavailable: rely on the form's initial focus on the username box.
-            let hwnd = riot_window().ok_or(LaunchError::WindowTimeout)?;
-            sign_in_blind(hwnd, req)?;
+            let hwnd = riot_window().ok_or(LaunchError::ClientClosed)?;
+            sign_in_blind(hwnd, req)
         }
     }
+    .map_err(|e| match e {
+        // A closed window can't be brought back to type into.
+        LaunchError::FocusLost if !riot_open() => LaunchError::ClientClosed,
+        e => e,
+    })?;
 
     // Checked through the client's API: language-independent, and also covers a
     // two-factor code typed by the user.
     let submitted_at = Instant::now();
-    let mut window_seen = submitted_at;
     let outcome = wait_until(LOGIN_TIMEOUT, || {
         let api = RiotApi::from_lockfile();
         let signed_in = || api.as_ref().is_some_and(RiotApi::signed_in);
         if signed_in() {
             return Some(Ok(()));
         }
-        // Minimized still counts; closing it leaves Riot Client in the tray.
-        if window::has_window(&process::pids_named(RIOT_UX_PROCESSES)) {
-            window_seen = Instant::now();
-        } else if window_seen.elapsed() >= CLOSED_AFTER {
-            return Some(Err(LaunchError::ClientClosed));
+        if let Err(e) = watch.check() {
+            return Some(Err(e));
         }
         let refused = sent.as_deref().is_some_and(|sent| {
             api.as_ref()
@@ -365,6 +403,11 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     loop {
         if running() {
             return Ok(());
+        }
+        // Riot Client hides once it started the game, which may take a moment
+        // to show its window.
+        if process::first_running(req.game.game_processes).is_none() {
+            watch.check()?;
         }
         if GENERATION.load(Ordering::SeqCst) != generation {
             return Err(LaunchError::Superseded);
