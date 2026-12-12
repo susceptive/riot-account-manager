@@ -6,6 +6,11 @@ Birden fazla Riot hesabı olanlar için küçük bir Windows uygulaması. Hesapl
 
 Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor ve yalnızca Riot Client'a gidiyor. Uygulamanın kurduğu tek diğer bağlantı, yeni sürüm var mı diye GitHub'a bakmak.
 
+<p align="center">
+  <img src="docs/screenshots/accounts-dark.png" alt="On iki kayıtlı hesapla Riot Account Manager, koyu tema" width="49%">
+  <img src="docs/screenshots/accounts-light.png" alt="On iki kayıtlı hesapla Riot Account Manager, açık tema" width="49%">
+</p>
+
 ## Özellikler
 
 - İstediğin kadar Riot hesabı arasında tek tıkla geçiş.

@@ -6,6 +6,11 @@ A small Windows app for people with more than one Riot account. You save your ac
 
 Everything stays on your PC. Passwords are kept in an encrypted vault and only ever go to Riot Client itself. The only other connection the app makes is to GitHub, to check for new versions.
 
+<p align="center">
+  <img src="docs/screenshots/accounts-dark.png" alt="Riot Account Manager with twelve saved accounts, dark theme" width="49%">
+  <img src="docs/screenshots/accounts-light.png" alt="Riot Account Manager with twelve saved accounts, light theme" width="49%">
+</p>
+
 ## Features
 
 - One-click switching between any number of Riot accounts.
