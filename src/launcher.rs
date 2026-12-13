@@ -61,7 +61,8 @@ const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
 const CLOSED_AFTER: Duration = Duration::from_secs(4);
 /// How long League Client and Riot Client each get to close through their own Quit.
 const QUIT_TIMEOUT: Duration = Duration::from_secs(10);
-/// Lets `--launch-product` start the game on its own after sign-in.
+/// Lets `--launch-product` start the game on its own after sign-in, unless
+/// Riot Client says it won't (see [`RiotApi::awaits_play`]).
 const AUTO_LAUNCH_GRACE: Duration = Duration::from_secs(6);
 /// Keep asking the client to launch while it finishes loading.
 const LAUNCH_API_TIMEOUT: Duration = Duration::from_secs(45);
@@ -457,8 +458,17 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
         process::first_running(req.game.client_processes).is_some()
             || window::has_window(&process::pids_named(req.game.game_processes))
     };
-    // `--launch-product` may already be starting it.
-    if wait_until(AUTO_LAUNCH_GRACE, || running().then_some(())).is_some() {
+    // `--launch-product` may already be starting it; Riot Client waiting for
+    // "Play" instead ends the wait early.
+    let started = wait_until(AUTO_LAUNCH_GRACE, || {
+        if running() {
+            return Some(true);
+        }
+        let api = RiotApi::from_lockfile()?;
+        api.awaits_play(req.game.product, req.game.patchline)
+            .then_some(false)
+    });
+    if started == Some(true) {
         return Ok(());
     }
     // Otherwise press "Play" through the API, but never while the game is being

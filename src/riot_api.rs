@@ -238,6 +238,24 @@ impl RiotApi {
             .is_some_and(|(s, _)| (200..300).contains(&s))
     }
 
+    /// Riot Client signed in, selected `product`/`patchline` and waits for
+    /// "Play": its lifecycle reached `WaitForLaunch` for a product context it
+    /// won't launch itself (`willAutoLaunch: false`). Riot turns auto-launch
+    /// off with a feature flag (`autoLaunch.disabled`), so `--launch-product`
+    /// then only selects the game.
+    pub fn awaits_play(&self, product: &str, patchline: &str) -> bool {
+        let Some(ctx) = self.get_json("/riot-client-lifecycle/v1/product-context") else {
+            return false;
+        };
+        let field = |k: &str| ctx.get(k).and_then(|v| v.as_str());
+        field("productId") == Some(product)
+            && field("patchlineId") == Some(patchline)
+            && ctx.get("willAutoLaunch").and_then(|v| v.as_bool()) == Some(false)
+            && self
+                .get_json("/riot-client-lifecycle/v1/product-context-phase")
+                .is_some_and(|phase| phase == "WaitForLaunch")
+    }
+
     fn get_json(&self, path: &str) -> Option<serde_json::Value> {
         let (status, body) = self.request("GET", path, &[])?;
         if status != 200 {
