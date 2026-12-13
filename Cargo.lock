@@ -2925,7 +2925,7 @@ dependencies = [
 
 [[package]]
 name = "riot_acc_manager"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "argon2",
  "base64",
