@@ -9,6 +9,7 @@
 //! only.
 
 use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -25,6 +26,9 @@ pub struct RiotApi {
 
 /// Legends of Runeterra's documented local game client API (plain HTTP, no auth).
 const RUNETERRA_PORT: u16 = 21337;
+
+/// Riot Client's WAMP event for [`RiotApi::awaits_play`]'s lifecycle phase.
+const PHASE_EVENT: &str = "OnJsonApiEvent_riot-client-lifecycle_v1_product-context-phase";
 
 /// Where Riot Client's install dialog puts a game that has no install root yet.
 const DEFAULT_INSTALL_ROOT: &str = r"C:\Riot Games";
@@ -205,6 +209,35 @@ impl RiotApi {
             body,
             timeout_ms,
         })
+    }
+
+    /// A message every time Riot Client's lifecycle phase changes, pushed over
+    /// its WebSocket (WAMP subscribe, `[5, event]`) instead of asked for.
+    /// `None` if the socket can't be opened; the sender hangs up once Riot
+    /// Client closes it. A dropped receiver ends the reader with the next event.
+    pub fn phase_changes(&self) -> Option<Receiver<()>> {
+        let socket = http::WebSocket::connect(&http::Request {
+            host: "127.0.0.1",
+            port: self.port,
+            tls: self.tls,
+            verb: "GET",
+            path: "/",
+            headers: &format!("{}\r\n", self.auth_header),
+            body: &[],
+            timeout_ms: 2_000,
+        })?;
+        if !socket.send(&format!("[5,\"{PHASE_EVENT}\"]")) {
+            return None;
+        }
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            while let Some(message) = socket.receive() {
+                if message.contains(PHASE_EVENT) && tx.send(()).is_err() {
+                    break;
+                }
+            }
+        });
+        Some(rx)
     }
 
     pub fn signed_in(&self) -> bool {

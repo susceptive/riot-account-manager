@@ -458,19 +458,43 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
         process::first_running(req.game.client_processes).is_some()
             || window::has_window(&process::pids_named(req.game.game_processes))
     };
-    // `--launch-product` may already be starting it; Riot Client waiting for
-    // "Play" instead ends the wait early.
-    let started = wait_until(AUTO_LAUNCH_GRACE, || {
+    // `--launch-product` may already be starting it. Riot Client waiting for
+    // "Play" instead ends the wait early: it is asked once, then again on every
+    // lifecycle phase change it pushes, or every `POLL` if it can't push.
+    let mut phases = RiotApi::from_lockfile().and_then(|api| api.phase_changes());
+    let awaits_play = || {
+        RiotApi::from_lockfile()
+            .is_some_and(|api| api.awaits_play(req.game.product, req.game.patchline))
+    };
+    let grace_end = Instant::now() + AUTO_LAUNCH_GRACE;
+    let mut ask = true;
+    loop {
         if running() {
-            return Some(true);
+            return Ok(());
         }
-        let api = RiotApi::from_lockfile()?;
-        api.awaits_play(req.game.product, req.game.patchline)
-            .then_some(false)
-    });
-    if started == Some(true) {
-        return Ok(());
+        if ask && awaits_play() {
+            break;
+        }
+        let now = Instant::now();
+        if now >= grace_end {
+            break;
+        }
+        let nap = POLL.min(grace_end - now);
+        ask = match phases.as_ref().map(|rx| rx.recv_timeout(nap)) {
+            Some(Ok(())) => true,
+            Some(Err(RecvTimeoutError::Timeout)) => false,
+            Some(Err(RecvTimeoutError::Disconnected)) => {
+                phases = None;
+                true
+            }
+            None => {
+                std::thread::sleep(nap);
+                true
+            }
+        };
     }
+    // Its reader stops with the next phase change (the game starting).
+    drop(phases);
     // Otherwise press "Play" through the API, but never while the game is being
     // patched (see `PlayGate`).
     let mut gate = PlayGate::new(Instant::now());
