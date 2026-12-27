@@ -385,6 +385,7 @@ impl RiotApi {
     /// League Client only: replaces the signed-in player's settings and has the
     /// client store them, on Riot's servers too.
     pub fn apply_lol_settings(&self, settings: &LolSettings) -> bool {
+        self.apply_voice_keys(&settings.input);
         let send = |verb: &str, path: &str, body: &[u8]| {
             self.request_within(verb, path, body, 10_000)
                 .is_some_and(|(s, _)| (200..300).contains(&s))
@@ -398,6 +399,41 @@ impl RiotApi {
             "/lol-game-settings/v1/input-settings",
             settings.input.to_string().as_bytes(),
         ) && send("POST", "/lol-game-settings/v1/save", &[])
+    }
+
+    /// League Client only: whether the push-to-talk keys in `settings` are the
+    /// player's own. While the client starts they can still be blank, along
+    /// with what shares a key with them.
+    pub fn voice_keys_settled(&self, settings: &LolSettings) -> bool {
+        let Some(preferences) = self.get_json(VOICE_PREFERENCES) else {
+            return true;
+        };
+        voice_keys(&settings.input).iter().all(|(k, v)| {
+            let own = preferences.get("data").and_then(|d| d.get(k));
+            own.is_none_or(|own| own == v)
+        })
+    }
+
+    /// The push-to-talk keys belong to the party voice preferences: written as
+    /// input settings, the client accepts them and puts its own back. Taking
+    /// them over also unbinds whatever else uses the same key, so this goes
+    /// first and is given time to happen.
+    fn apply_voice_keys(&self, input: &serde_json::Value) {
+        let keys = voice_keys(input);
+        if keys.is_empty() {
+            return;
+        }
+        let current = self.get_json(VOICE_PREFERENCES);
+        let current = current.as_ref().and_then(|c| c.get("data"));
+        if keys
+            .iter()
+            .all(|(k, v)| current.and_then(|c| c.get(k)) == Some(v))
+        {
+            return;
+        }
+        let body = serde_json::json!({ "schemaVersion": 1, "data": keys }).to_string();
+        self.request_within("PATCH", VOICE_PREFERENCES, body.as_bytes(), 10_000);
+        std::thread::sleep(std::time::Duration::from_secs(2));
     }
 
     /// League Client only: whether the signed-in player now has `settings`.
@@ -473,6 +509,27 @@ impl RiotApi {
                 .collect(),
         )
     }
+}
+
+const VOICE_PREFERENCES: &str = "/lol-settings/v2/account/LCUPreferences/lol-premade-voice";
+
+/// The push-to-talk keys of input settings, as the voice preferences have them.
+fn voice_keys(input: &serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
+    let mut keys = serde_json::Map::new();
+    for (event, preference) in [
+        ("evtPushToTalk", "pushToTalkKey"),
+        ("evtPushToTalkTeam", "pushToTalkTeamKey"),
+    ] {
+        if let Some(key) = input.get("GameEvents").and_then(|e| e.get(event)) {
+            let key = if key.is_null() {
+                "[<Unbound>]".into()
+            } else {
+                key.clone()
+            };
+            keys.insert(preference.into(), key);
+        }
+    }
+    keys
 }
 
 #[cfg(test)]
@@ -567,6 +624,25 @@ mod tests {
         let (api, seen) = serve(vec![200, 500]);
         assert!(!api.apply_lol_settings(&settings));
         assert_eq!(seen.join().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn push_to_talk_keys_go_to_voice_before_the_settings() {
+        let settings = LolSettings {
+            game: json!({}),
+            input: json!({ "GameEvents": { "evtPushToTalk": null, "evtPushToTalkTeam": "[c]" } }),
+        };
+        let (api, seen) = serve(vec![404, 204, 200, 200, 204]);
+        assert!(api.apply_lol_settings(&settings));
+        let seen = seen.join().unwrap();
+        let voice = "/lol-settings/v2/account/LCUPreferences/lol-premade-voice";
+        assert_eq!(seen[0].0, format!("GET {voice}"));
+        assert_eq!(seen[1].0, format!("PATCH {voice}"));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&seen[1].1).unwrap()["data"],
+            json!({ "pushToTalkKey": "[<Unbound>]", "pushToTalkTeamKey": "[c]" })
+        );
+        assert_eq!(seen[3].0, "PATCH /lol-game-settings/v1/input-settings");
     }
 
     #[test]

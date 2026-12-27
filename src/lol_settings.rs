@@ -319,6 +319,9 @@ fn sync(
             notify();
         }
         None => {
+            if known && !api.voice_keys_settled(&current) {
+                return;
+            }
             let mut store = lock(store);
             if store.saved.get(&puuid) != Some(&current) {
                 store.saved.insert(puuid, current);
