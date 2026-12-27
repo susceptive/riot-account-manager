@@ -39,6 +39,7 @@ pub enum Icon {
     Download,
     Close,
     Keyboard,
+    Transfer,
 }
 
 macro_rules! svg {
@@ -76,6 +77,7 @@ fn source(icon: Icon) -> &'static str {
         Icon::Download => svg!("download"),
         Icon::Close => svg!("x"),
         Icon::Keyboard => svg!("keyboard"),
+        Icon::Transfer => svg!("arrow-right-left"),
     }
 }
 

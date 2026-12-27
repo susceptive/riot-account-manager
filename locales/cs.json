@@ -166,7 +166,17 @@
   "update_now": "Aktualizovat",
   "update_downloading": "Stahuji aktualizaci…",
   "err_update": "Aktualizace se nezdařila: {detail}",
-  "auto_update": "Aktualizovat automaticky",
-  "auto_update_body": "Stahuje nové verze na pozadí a instaluje je, když se aplikace nepoužívá. Pak ji znovu otevře tak, jak byla (v oznamovací oblasti, pokud tam byla).",
-  "update_auto_ready": "Nainstaluje se sama, až bude aplikace nečinná."
+  "update_checking": "Hledání aktualizací…",
+  "update_auto_ready": "Nainstaluje se sama, až bude aplikace nečinná.",
+
+  "transfer_title": "Přenést nastavení LoL",
+  "transfer_body": "Zkopíruje klávesové zkratky a herní nastavení. Nahradí nastavení cílového účtu, až s ním příště otevřeš League of Legends z této aplikace.",
+  "transfer_from": "Z účtu",
+  "transfer_to": "Na účty",
+  "transfer_btn": "Přenést",
+  "transfer_empty": "Zatím není co kopírovat. Přihlas se z této aplikace k účtu a jednou otevři League of Legends.",
+  "transfer_queued": "Účty čekající na nastavení: {count}. Použije se při příštím otevření League of Legends z této aplikace.",
+  "transfer_done": "Nastavení LoL použito: {name}",
+  "transfer_waiting": "Čeká: {names}",
+  "transfer_cancel": "Zrušit čekající přenosy"
 }

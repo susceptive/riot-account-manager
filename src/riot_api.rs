@@ -16,6 +16,8 @@ use std::time::Duration;
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 
 use crate::http::{self, Tls};
+use crate::lol_settings::LolSettings;
+use crate::platform::process;
 
 pub struct RiotApi {
     port: u16,
@@ -172,6 +174,14 @@ impl RiotApi {
             auth_header,
             tls: Tls::SelfSigned,
         })
+    }
+
+    /// League Client's API, while it runs. Its lockfile sits next to
+    /// `LeagueClientUx.exe`.
+    pub fn league_client() -> Option<Self> {
+        let pid = *process::pids_named(&["LeagueClientUx.exe"]).first()?;
+        let exe = process::image_path(pid)?;
+        Self::from_lockfile_at(&exe.parent()?.join("lockfile"))
     }
 
     pub fn runeterra() -> Self {
@@ -354,6 +364,42 @@ impl RiotApi {
         serde_json::from_value(self.get_json("/lol-gameflow/v1/gameflow-phase")?).ok()
     }
 
+    /// League Client only: PUUID of the player signed in to it.
+    pub fn league_player(&self) -> Option<String> {
+        let summoner = self.get_json("/lol-summoner/v1/current-summoner")?;
+        summoner.get("puuid")?.as_str().map(str::to_owned)
+    }
+
+    /// League Client only: the signed-in player's settings, `None` until the
+    /// client has loaded them.
+    pub fn lol_settings(&self) -> Option<LolSettings> {
+        if self.get_json("/lol-game-settings/v1/ready")? != true {
+            return None;
+        }
+        Some(LolSettings {
+            game: self.get_json("/lol-game-settings/v1/game-settings")?,
+            input: self.get_json("/lol-game-settings/v1/input-settings")?,
+        })
+    }
+
+    /// League Client only: replaces the signed-in player's settings and has the
+    /// client store them, on Riot's servers too.
+    pub fn apply_lol_settings(&self, settings: &LolSettings) -> bool {
+        let send = |verb: &str, path: &str, body: &[u8]| {
+            self.request_within(verb, path, body, 10_000)
+                .is_some_and(|(s, _)| (200..300).contains(&s))
+        };
+        send(
+            "PATCH",
+            "/lol-game-settings/v1/game-settings",
+            settings.game.to_string().as_bytes(),
+        ) && send(
+            "PATCH",
+            "/lol-game-settings/v1/input-settings",
+            settings.input.to_string().as_bytes(),
+        ) && send("POST", "/lol-game-settings/v1/save", &[])
+    }
+
     /// e.g. `UpToDate`, `NotInstalled`, `OutOfDate`, `Updating`.
     pub fn patch_state(&self, product: &str, patchline: &str) -> Option<String> {
         let path =
@@ -436,6 +482,78 @@ mod tests {
         assert!(attempt("auth", "auth_failure", "a").refused_since(sent));
         assert!(!attempt("", "", "").refused_since(sent));
         assert!(attempt("auth", "", "b").refused_since(sent));
+    }
+
+    /// Answers each request with the next status; returns the request heads
+    /// and bodies it saw.
+    fn serve(statuses: Vec<u16>) -> (RiotApi, std::thread::JoinHandle<Vec<(String, String)>>) {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = RiotApi {
+            port: listener.local_addr().unwrap().port(),
+            auth_header: String::new(),
+            tls: Tls::Off,
+        };
+        let seen = std::thread::spawn(move || {
+            statuses
+                .into_iter()
+                .map(|status| {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    let mut reader = BufReader::new(stream.try_clone().unwrap());
+                    let mut head = String::new();
+                    reader.read_line(&mut head).unwrap();
+                    let mut length = 0;
+                    loop {
+                        let mut line = String::new();
+                        reader.read_line(&mut line).unwrap();
+                        if line.trim().is_empty() {
+                            break;
+                        }
+                        if let Some(n) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                            length = n.trim().parse().unwrap();
+                        }
+                    }
+                    let mut body = vec![0; length];
+                    reader.read_exact(&mut body).unwrap();
+                    write!(
+                        stream,
+                        "HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    )
+                    .unwrap();
+                    let head = head.trim_end_matches(" HTTP/1.1\r\n").to_owned();
+                    (head, String::from_utf8(body).unwrap())
+                })
+                .collect()
+        });
+        (api, seen)
+    }
+
+    #[test]
+    fn lol_settings_are_written_then_saved() {
+        let settings = LolSettings {
+            game: json!({ "HUD": { "MinimapScale": 1.5 } }),
+            input: json!({ "GameEvents": { "evtCastSpell1": "[q]" } }),
+        };
+        let (api, seen) = serve(vec![200, 200, 204]);
+        assert!(api.apply_lol_settings(&settings));
+        assert_eq!(
+            seen.join().unwrap(),
+            [
+                (
+                    "PATCH /lol-game-settings/v1/game-settings".into(),
+                    settings.game.to_string()
+                ),
+                (
+                    "PATCH /lol-game-settings/v1/input-settings".into(),
+                    settings.input.to_string()
+                ),
+                ("POST /lol-game-settings/v1/save".into(), String::new()),
+            ]
+        );
+        // A refused write must not count as done.
+        let (api, seen) = serve(vec![200, 500]);
+        assert!(!api.apply_lol_settings(&settings));
+        assert_eq!(seen.join().unwrap().len(), 2);
     }
 
     #[test]

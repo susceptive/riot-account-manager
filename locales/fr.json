@@ -166,7 +166,17 @@
   "update_now": "Mettre à jour",
   "update_downloading": "Téléchargement de la mise à jour…",
   "err_update": "Échec de la mise à jour : {detail}",
-  "auto_update": "Mettre à jour automatiquement",
-  "auto_update_body": "Télécharger les nouvelles versions en arrière-plan et les installer quand l’application n’est pas utilisée, puis la rouvrir comme avant (dans la zone de notification si elle y était).",
-  "update_auto_ready": "S’installera automatiquement quand l’application sera inactive."
+  "update_checking": "Recherche de mises à jour…",
+  "update_auto_ready": "S’installera automatiquement quand l’application sera inactive.",
+
+  "transfer_title": "Transférer les paramètres LoL",
+  "transfer_body": "Copie les raccourcis clavier et les paramètres en jeu. Ils remplacent ceux du compte cible la prochaine fois que tu ouvres League of Legends avec lui depuis cette application.",
+  "transfer_from": "De",
+  "transfer_to": "Vers",
+  "transfer_btn": "Transférer",
+  "transfer_empty": "Aucun paramètre à copier pour l'instant. Connecte-toi à un compte depuis cette application et ouvre League of Legends une fois.",
+  "transfer_queued": "Comptes en attente des paramètres : {count}. Ils seront appliqués à la prochaine ouverture de League of Legends depuis cette application.",
+  "transfer_done": "Paramètres LoL appliqués : {name}",
+  "transfer_waiting": "En attente : {names}",
+  "transfer_cancel": "Annuler les transferts en attente"
 }

@@ -61,6 +61,14 @@ struct Opened {
 /// Status code and body, or `None` if the server could not be reached.
 /// Redirects are followed.
 pub fn send(req: &Request) -> Option<(u32, Vec<u8>)> {
+    send_with_progress(req, |_| {})
+}
+
+/// [`send`], calling `received` with the body length so far as it grows.
+pub fn send_with_progress(
+    req: &Request,
+    mut received: impl FnMut(usize),
+) -> Option<(u32, Vec<u8>)> {
     let opened = open(req)?;
     let status = exchange(&opened, req)?;
     // SAFETY: the handle lives in `opened`; `response` outlives each read into it.
@@ -84,6 +92,7 @@ pub fn send(req: &Request) -> Option<(u32, Vec<u8>)> {
             )
             .ok()?;
             response.truncate(start + read as usize);
+            received(response.len());
         }
         Some((status, response))
     }

@@ -166,7 +166,17 @@
   "update_now": "Cập nhật ngay",
   "update_downloading": "Đang tải bản cập nhật…",
   "err_update": "Không thể cập nhật: {detail}",
-  "auto_update": "Tự động cập nhật",
-  "auto_update_body": "Tải phiên bản mới trong nền và cài đặt khi không dùng ứng dụng, rồi mở lại ứng dụng như trước (ở khay nếu trước đó nằm ở khay).",
-  "update_auto_ready": "Sẽ tự cài đặt khi ứng dụng không được sử dụng."
+  "update_checking": "Đang kiểm tra bản cập nhật…",
+  "update_auto_ready": "Sẽ tự cài đặt khi ứng dụng không được sử dụng.",
+
+  "transfer_title": "Chuyển cài đặt LoL",
+  "transfer_body": "Sao chép phím tắt và cài đặt trong game. Chúng sẽ thay thế cài đặt của tài khoản đích vào lần tới bạn mở League of Legends bằng tài khoản đó từ ứng dụng này.",
+  "transfer_from": "Từ",
+  "transfer_to": "Đến",
+  "transfer_btn": "Chuyển",
+  "transfer_empty": "Chưa có cài đặt nào để sao chép. Hãy đăng nhập một tài khoản từ ứng dụng này và mở League of Legends một lần.",
+  "transfer_queued": "Số tài khoản đang chờ cài đặt: {count}. Cài đặt sẽ được áp dụng vào lần tới bạn mở League of Legends từ ứng dụng này.",
+  "transfer_done": "Đã áp dụng cài đặt LoL: {name}",
+  "transfer_waiting": "Đang chờ: {names}",
+  "transfer_cancel": "Hủy các lượt chuyển đang chờ"
 }

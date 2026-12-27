@@ -166,7 +166,17 @@
   "update_now": "立即更新",
   "update_downloading": "正在下載更新…",
   "err_update": "更新失敗：{detail}",
-  "auto_update": "自動更新",
-  "auto_update_body": "在背景下載新版本，並在未使用應用程式時安裝，然後依原樣重新開啟（原本在系統匣則仍在系統匣）。",
-  "update_auto_ready": "將在應用程式閒置時自動安裝。"
+  "update_checking": "正在檢查更新…",
+  "update_auto_ready": "將在應用程式閒置時自動安裝。",
+
+  "transfer_title": "轉移 LoL 設定",
+  "transfer_body": "複製按鍵設定和遊戲內設定。下次你從本應用程式用目標帳號開啟英雄聯盟時，會取代該帳號自己的設定。",
+  "transfer_from": "來源",
+  "transfer_to": "目標",
+  "transfer_btn": "轉移",
+  "transfer_empty": "還沒有可複製的設定。請從本應用程式登入一個帳號並開啟一次英雄聯盟。",
+  "transfer_queued": "等待設定的帳號：{count}。下次從本應用程式開啟英雄聯盟時會套用。",
+  "transfer_done": "已套用 LoL 設定：{name}",
+  "transfer_waiting": "等待中：{names}",
+  "transfer_cancel": "取消等待中的轉移"
 }

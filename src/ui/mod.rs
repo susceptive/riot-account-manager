@@ -14,6 +14,7 @@ mod launch;
 mod settings_dialog;
 mod shell;
 mod theme;
+mod transfer_dialog;
 mod tray;
 mod updates;
 mod widgets;
@@ -34,6 +35,7 @@ use crate::game_state::{self, Busy, State as GameState};
 use crate::games::{self, Game};
 use crate::i18n::{self, I18n, LANGUAGES};
 use crate::launcher::{self, Event, LaunchError, Step};
+use crate::lol_settings::Transfers;
 use crate::platform;
 use crate::remember;
 use crate::riot_api;
@@ -65,6 +67,8 @@ pub struct App {
     launch: Option<LaunchView>,
     settings_open: bool,
     backup: Option<backup_dialog::BackupView>,
+    lol: Transfers,
+    transfer: Option<transfer_dialog::TransferView>,
     updates: updates::Updates,
     /// Some while the close dialog is open; the bool is its "don't ask again" box.
     close_prompt: Option<bool>,
@@ -350,6 +354,11 @@ impl App {
             launch: None,
             settings_open: false,
             backup: None,
+            lol: {
+                let ctx = cc.egui_ctx.clone();
+                Transfers::start(move || ctx.request_repaint())
+            },
+            transfer: None,
             close_prompt: None,
             toast: None,
             last_activity: Instant::now(),
@@ -543,6 +552,7 @@ impl App {
         self.confirm_delete = None;
         self.settings_open = false;
         self.backup = None;
+        self.transfer = None;
         self.search.clear();
         self.gate = Gate::default();
     }
@@ -644,6 +654,9 @@ impl App {
                 }
             }
         }
+        if let Some((id, puuid)) = &signed_in {
+            self.lol.identify(*id, puuid);
+        }
         if let (Some((id, puuid)), Some(vault)) = (signed_in, &mut self.vault)
             && let Some(a) = vault.data.accounts.iter_mut().find(|a| a.id == id)
             && a.puuid.as_ref() != Some(&puuid)
@@ -689,10 +702,15 @@ fn status_fn<'a>(tr: &'a I18n, snapshot: Snapshot) -> impl Fn(&Game) -> Option<&
 impl eframe::App for App {
     /// Runs every frame, and also while the window is hidden in the tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.poll_tasks();
-        self.poll_backup();
         self.poll_update();
-        self.auto_lock(ctx);
+        // Nothing may start that the restart into an update would cut short.
+        let starting_up = self.updates.starting_up();
+        if !starting_up {
+            self.poll_tasks();
+            self.poll_backup();
+            self.poll_transfers();
+            self.auto_lock(ctx);
+        }
         // eframe shows the window after its first painted frame; keep hiding it
         // for a moment so a Windows-sign-in start ends up only in the tray.
         if let Some(until) = self.hide_until {
@@ -703,11 +721,13 @@ impl eframe::App for App {
                 self.hide_until = None;
             }
         }
-        self.sync_tray(ctx);
-        self.poll_hotkeys(ctx);
+        if !starting_up {
+            self.sync_tray(ctx);
+            self.poll_hotkeys(ctx);
+        }
         if !self.quitting.load(Ordering::SeqCst) && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.tray.is_none() {
+            if self.tray.is_none() || starting_up {
                 self.quit();
             } else if self.settings.ask_on_close {
                 self.close_prompt = Some(false);
@@ -721,6 +741,12 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        if self.updates.starting_up() {
+            egui::CentralPanel::no_frame()
+                .frame(Frame::new().fill(palette().bg))
+                .show(ui, |ui| self.update_screen(ui));
+            return;
+        }
         // Screens without their own list scroll get a page scrollbar at the window
         // edge, outside the page margins, so it can't overlap content.
         let page_scroll = self
@@ -747,6 +773,7 @@ impl eframe::App for App {
         self.delete_dialog();
         self.settings_dialog();
         self.backup_dialog();
+        self.transfer_dialog();
         self.launch_dialog();
         self.toast_overlay();
         self.close_dialog();

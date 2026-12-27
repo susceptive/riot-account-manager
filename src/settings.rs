@@ -25,10 +25,6 @@ pub struct Settings {
     /// when off, `close_to_tray` decides silently.
     #[serde(default = "default_true")]
     pub ask_on_close: bool,
-    /// Download new versions in the background and install them silently when
-    /// the app is idle; when off, the banner's "Update now" does it.
-    #[serde(default = "default_true")]
-    pub auto_update: bool,
     #[serde(default)]
     pub light_theme: bool,
     /// Account id -> global shortcut ("Ctrl+Alt+1"). Kept here rather than in

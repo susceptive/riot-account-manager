@@ -6,6 +6,7 @@ pub mod input;
 pub mod process;
 pub mod single_instance;
 pub mod uia;
+pub mod uninstall_entry;
 pub mod window;
 
 use windows::Win32::Globalization::GetUserDefaultLocaleName;

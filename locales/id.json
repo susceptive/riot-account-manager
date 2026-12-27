@@ -166,7 +166,17 @@
   "update_now": "Perbarui sekarang",
   "update_downloading": "Mengunduh pembaruan…",
   "err_update": "Gagal memperbarui: {detail}",
-  "auto_update": "Perbarui otomatis",
-  "auto_update_body": "Mengunduh versi baru di latar belakang dan memasangnya saat aplikasi tidak digunakan, lalu membukanya kembali seperti semula (di baki jika sebelumnya di sana).",
-  "update_auto_ready": "Akan terpasang otomatis saat aplikasi tidak aktif."
+  "update_checking": "Memeriksa pembaruan…",
+  "update_auto_ready": "Akan terpasang otomatis saat aplikasi tidak aktif.",
+
+  "transfer_title": "Transfer pengaturan LoL",
+  "transfer_body": "Menyalin tombol pintas dan pengaturan dalam game. Pengaturan akun tujuan akan diganti saat kamu membuka League of Legends dengan akun itu lagi dari aplikasi ini.",
+  "transfer_from": "Dari",
+  "transfer_to": "Ke",
+  "transfer_btn": "Transfer",
+  "transfer_empty": "Belum ada pengaturan untuk disalin. Masuk ke sebuah akun dari aplikasi ini dan buka League of Legends sekali.",
+  "transfer_queued": "Akun yang menunggu pengaturan: {count}. Diterapkan saat kamu membuka League of Legends lagi dari aplikasi ini.",
+  "transfer_done": "Pengaturan LoL diterapkan: {name}",
+  "transfer_waiting": "Menunggu: {names}",
+  "transfer_cancel": "Batalkan transfer yang menunggu"
 }

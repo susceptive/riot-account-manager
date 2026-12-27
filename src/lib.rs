@@ -8,6 +8,7 @@ mod games;
 mod http;
 mod i18n;
 mod launcher;
+mod lol_settings;
 mod paths;
 mod platform;
 mod remember;
@@ -35,9 +36,9 @@ fn icon() -> egui::IconData {
 }
 
 pub fn run() -> eframe::Result {
-    // A relaunch (e.g. "restart as administrator") waits for the old copy to exit;
-    // any other second launch just brings the running copy forward.
-    let relaunch = std::env::args().any(|a| a == "--launch");
+    // A relaunch ("restart as administrator", an update) waits for the old copy
+    // to exit; any other second launch just brings the running copy forward.
+    let relaunch = std::env::args().any(|a| a == "--launch" || a == update::UPDATED_ARG);
     let Some(_instance) = platform::single_instance::acquire(relaunch) else {
         return Ok(());
     };

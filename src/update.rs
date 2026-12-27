@@ -1,19 +1,37 @@
-//! Updates from GitHub releases: the latest release's installer is downloaded,
-//! checked against the SHA-256 GitHub publishes for it and run silently.
+//! Updates from GitHub releases, without an installer: the new exe is
+//! downloaded next to the running one, swapped in and started.
+//!
+//! Only releases published by [`PUBLISHER_ID`] count, and the download must
+//! match the SHA-256 fingerprint GitHub recorded when that account uploaded
+//! it. Neither check can be turned off.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::http::{self, Tls};
+use crate::platform::{autostart, uninstall_entry};
 
 const REPO: &str = "susceptive/riot-account-manager";
+/// GitHub account `susceptive`. The number stays with the account, while a
+/// login given up by its owner can be registered by someone else.
+const PUBLISHER_ID: u64 = 31_553_347;
+/// Release asset with the bare exe; the installer next to it is for new
+/// installs and for versions up to 0.2.13, which update through it.
+const ASSET: &str = "RiotAccountManager.exe";
 const INSTALLER_PREFIX: &str = "RiotAccountManager-Setup-";
+
+/// Passed, followed by its version, to the exe an update just installed.
+pub const UPDATED_ARG: &str = "--updated";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Release {
     pub version: String,
+    pub size: u64,
     url: String,
     sha256: String,
 }
@@ -34,41 +52,66 @@ fn is_newer(candidate: &str, current: &str) -> bool {
     )
 }
 
-fn get(host: &str, path: &str, timeout_ms: u32) -> Option<Vec<u8>> {
-    let (status, body) = http::send(&http::Request {
-        host,
-        port: 443,
-        tls: Tls::On,
-        verb: "GET",
-        path,
-        headers: "User-Agent: RiotAccountManager\r\nAccept: application/vnd.github+json\r\n",
-        body: &[],
-        timeout_ms,
-    })?;
+fn get(host: &str, path: &str, timeout_ms: u32, received: impl FnMut(usize)) -> Option<Vec<u8>> {
+    let (status, body) = http::send_with_progress(
+        &http::Request {
+            host,
+            port: 443,
+            tls: Tls::On,
+            verb: "GET",
+            path,
+            headers: "User-Agent: RiotAccountManager\r\nAccept: application/vnd.github+json\r\n",
+            body: &[],
+            timeout_ms,
+        },
+        received,
+    )?;
     (status == 200).then_some(body)
 }
 
-/// The latest release, if it is newer than this build and ships an installer.
+/// The latest release, if it is ours and newer than this build. The version
+/// this process was just updated to is skipped: a release whose exe reports an
+/// older version than its tag would otherwise be installed over and over.
 pub fn available() -> Option<Release> {
-    latest().filter(|r| is_newer(&r.version, env!("CARGO_PKG_VERSION")))
-}
-
-fn latest() -> Option<Release> {
     let body = get(
         "api.github.com",
         &format!("/repos/{REPO}/releases/latest"),
-        10_000,
+        5_000,
+        |_| {},
     )?;
-    let release: serde_json::Value = serde_json::from_slice(&body).ok()?;
-    let version = release.get("tag_name")?.as_str()?.trim_start_matches('v');
-    let asset = release.get("assets")?.as_array()?.iter().find(|a| {
-        a.get("name")
-            .and_then(|n| n.as_str())
-            .is_some_and(|n| n.starts_with(INSTALLER_PREFIX) && n.ends_with(".exe"))
-    })?;
+    let installed = std::env::args().skip_while(|a| a != UPDATED_ARG).nth(1);
+    trusted(&serde_json::from_slice(&body).ok()?).filter(|r| {
+        is_newer(&r.version, env!("CARGO_PKG_VERSION")) && Some(&r.version) != installed.as_ref()
+    })
+}
+
+/// `None` unless both the release and its exe come from [`PUBLISHER_ID`].
+fn trusted(release: &Value) -> Option<Release> {
+    let by_publisher = |v: &Value, role: &str| {
+        v.get(role)?
+            .get("id")?
+            .as_u64()
+            .filter(|&id| id == PUBLISHER_ID)
+    };
+    by_publisher(release, "author")?;
+    let asset = release
+        .get("assets")?
+        .as_array()?
+        .iter()
+        .find(|a| a.get("name").and_then(Value::as_str) == Some(ASSET))?;
+    by_publisher(asset, "uploader")?;
+    let url = asset.get("browser_download_url")?.as_str()?;
+    if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) {
+        return None;
+    }
     Some(Release {
-        version: version.to_owned(),
-        url: asset.get("browser_download_url")?.as_str()?.to_owned(),
+        version: release
+            .get("tag_name")?
+            .as_str()?
+            .trim_start_matches('v')
+            .to_owned(),
+        size: asset.get("size")?.as_u64()?,
+        url: url.to_owned(),
         sha256: asset
             .get("digest")?
             .as_str()?
@@ -77,47 +120,105 @@ fn latest() -> Option<Release> {
     })
 }
 
-/// How a downloaded installer runs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Install {
-    /// "Update now": Setup's progress window, no questions.
-    Progress,
-    /// Automatic update: no window at all. `tray` restarts the new version
-    /// hidden in the tray, as the old one was.
-    Silent { tray: bool },
+/// The running exe, where an update waits and where the replaced exe goes.
+/// All in one folder: the swap is then two renames, and in Program Files the
+/// checked download can't be tampered with before it runs.
+struct Files {
+    exe: PathBuf,
+    new: PathBuf,
+    old: PathBuf,
 }
 
-/// Starts a downloaded installer. The app must quit right after: the installer
-/// replaces the running exe and then starts the new version itself.
-///
-/// `/UPDATER` asks it for that restart (`installer/setup.iss`); winget's plain
-/// `/VERYSILENT` must not start the app. Installers from before `/UPDATER`
-/// restarted on `/SILENT` alone, which the newer ones still honor.
-pub fn install(installer: &Path, mode: Install) -> Result<(), String> {
-    let args: &[&str] = match mode {
-        Install::Progress => &["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATER"],
-        Install::Silent { tray: false } => {
-            &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATER"]
+impl Files {
+    fn of(exe: PathBuf) -> Self {
+        Self {
+            new: exe.with_extension("new"),
+            old: exe.with_extension("old"),
+            exe,
         }
-        Install::Silent { tray: true } => &[
-            "/VERYSILENT",
-            "/SUPPRESSMSGBOXES",
-            "/NORESTART",
-            "/UPDATER",
-            "/TRAY",
-        ],
-    };
-    Command::new(installer)
-        .args(args)
-        .spawn()
-        .map(drop)
-        .map_err(|e| e.to_string())
+    }
+
+    fn current() -> Result<Self, String> {
+        std::env::current_exe()
+            .map(Self::of)
+            .map_err(|e| e.to_string())
+    }
+
+    /// Windows lets a running exe be renamed, not overwritten.
+    fn swap_in(&self) -> std::io::Result<()> {
+        let _ = std::fs::remove_file(&self.old);
+        std::fs::rename(&self.exe, &self.old)?;
+        std::fs::rename(&self.new, &self.exe).inspect_err(|_| {
+            let _ = std::fs::rename(&self.old, &self.exe);
+        })
+    }
+
+    fn swap_back(&self) {
+        if std::fs::remove_file(&self.exe).is_ok() {
+            let _ = std::fs::rename(&self.old, &self.exe);
+        }
+    }
 }
 
-/// Deletes installers left in the temp folder by earlier updates. One still
-/// running (the update that just started this copy) is in use and stays until
-/// the next start.
+/// Downloads the release's exe, checks its fingerprint and leaves it ready for
+/// [`install`]. `received` follows the bytes that arrived.
+pub fn download(release: &Release, received: &AtomicU64) -> Result<(), String> {
+    let (host, path) = release
+        .url
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+        .ok_or("unexpected download URL")?;
+    let bytes = get(host, &format!("/{path}"), 30_000, |n| {
+        received.store(n as u64, Ordering::Relaxed);
+    })
+    .ok_or("download failed")?;
+    if !has_fingerprint(&bytes, &release.sha256) {
+        return Err("the download doesn't match the publisher's fingerprint".into());
+    }
+    std::fs::write(Files::current()?.new, &bytes).map_err(|e| e.to_string())
+}
+
+fn has_fingerprint(bytes: &[u8], sha256: &str) -> bool {
+    let digest: String = Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    digest == sha256
+}
+
+/// Puts the downloaded exe in place of this one and starts it, hidden in the
+/// tray if `tray`. The app must quit right after: the new one waits for it.
+pub fn install(release: &Release, tray: bool) -> Result<(), String> {
+    let files = Files::current()?;
+    files.swap_in().map_err(|e| e.to_string())?;
+    Command::new(&files.exe)
+        .args([UPDATED_ARG, &release.version])
+        .args(tray.then_some(autostart::TRAY_ARG))
+        .spawn()
+        .map_err(|e| {
+            files.swap_back();
+            e.to_string()
+        })?;
+    if let Some(dir) = files.exe.parent() {
+        uninstall_entry::set_version(dir, &release.version);
+    }
+    Ok(())
+}
+
+/// Deletes what earlier updates left behind: the replaced exe, an update that
+/// was never installed, and installers downloaded by versions up to 0.2.13.
 pub fn remove_leftovers() {
+    if let Ok(files) = Files::current() {
+        let _ = std::fs::remove_file(&files.new);
+        // The replaced exe can't be deleted until its process is gone.
+        for _ in 0..10 {
+            let _ = std::fs::remove_file(&files.old);
+            if !files.old.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
     let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
         return;
     };
@@ -130,37 +231,88 @@ pub fn remove_leftovers() {
     }
 }
 
-/// Names written by [`download`], by this and earlier versions.
 fn is_installer_name(name: &str) -> bool {
     name.strip_prefix(INSTALLER_PREFIX)
         .and_then(|rest| rest.strip_suffix(".exe"))
         .is_some_and(|version| !version.is_empty())
 }
 
-/// Downloads the release's installer to the temp folder and checks it against
-/// the release checksum.
-pub fn download(release: &Release) -> Result<PathBuf, String> {
-    let rest = release
-        .url
-        .strip_prefix("https://")
-        .ok_or("unexpected download URL")?;
-    let (host, path) = rest.split_once('/').ok_or("unexpected download URL")?;
-    let bytes = get(host, &format!("/{path}"), 30_000).ok_or("download failed")?;
-    let digest: String = Sha256::digest(&bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    if digest != release.sha256 {
-        return Err("downloaded file does not match the release checksum".into());
-    }
-    let file = std::env::temp_dir().join(format!("{INSTALLER_PREFIX}{}.exe", release.version));
-    std::fs::write(&file, &bytes).map_err(|e| e.to_string())?;
-    Ok(file)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{is_installer_name, is_newer};
+    use serde_json::json;
+
+    use super::*;
+
+    fn release() -> Value {
+        json!({
+            "tag_name": "v0.3.0",
+            "author": { "login": "susceptive", "id": PUBLISHER_ID },
+            "assets": [
+                { "name": "RiotAccountManager-Setup-0.3.0.exe" },
+                {
+                    "name": ASSET,
+                    "size": 10,
+                    "digest": "sha256:AB12",
+                    "uploader": { "login": "susceptive", "id": PUBLISHER_ID },
+                    "browser_download_url":
+                        format!("https://github.com/{REPO}/releases/download/v0.3.0/{ASSET}"),
+                },
+            ],
+        })
+    }
+
+    #[test]
+    fn only_the_publishers_own_exe_is_trusted() {
+        let ok = trusted(&release()).unwrap();
+        assert_eq!((ok.version.as_str(), ok.sha256.as_str()), ("0.3.0", "ab12"));
+
+        let refused = |change: fn(&mut Value)| {
+            let mut r = release();
+            change(&mut r);
+            trusted(&r).is_none()
+        };
+        // Same login, other account.
+        assert!(refused(|r| r["author"]["id"] = 1.into()));
+        assert!(refused(|r| r["assets"][1]["uploader"]["id"] = 1.into()));
+        assert!(refused(|r| r["author"] = Value::Null));
+        assert!(refused(|r| r["assets"][1]["digest"] = Value::Null));
+        assert!(refused(|r| {
+            r["assets"][1]["browser_download_url"] =
+                format!("https://github.com/someone/else/releases/download/v1/{ASSET}").into();
+        }));
+        // Installer only.
+        assert!(refused(|r| drop(r["assets"].as_array_mut().unwrap().pop())));
+    }
+
+    #[test]
+    fn altered_download_is_refused() {
+        // SHA-256 of "abc".
+        let sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(has_fingerprint(b"abc", sha));
+        assert!(!has_fingerprint(b"abd", sha));
+    }
+
+    #[test]
+    fn swap_replaces_the_exe_and_can_be_undone() {
+        let dir = std::env::temp_dir().join(format!("riot-acc-swap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let files = Files::of(dir.join("App.exe"));
+        let exe = || std::fs::read_to_string(&files.exe).unwrap();
+
+        std::fs::write(&files.exe, "one").unwrap();
+        // No download there: the exe must stay.
+        assert!(files.swap_in().is_err());
+        assert_eq!(exe(), "one");
+
+        std::fs::write(&files.new, "two").unwrap();
+        // Left behind by an earlier update.
+        std::fs::write(&files.old, "zero").unwrap();
+        files.swap_in().unwrap();
+        assert_eq!(exe(), "two");
+        files.swap_back();
+        assert_eq!(exe(), "one");
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn leftover_cleanup_only_matches_our_installers() {

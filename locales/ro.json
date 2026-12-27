@@ -166,7 +166,17 @@
   "update_now": "Actualizează acum",
   "update_downloading": "Se descarcă actualizarea…",
   "err_update": "Actualizarea a eșuat: {detail}",
-  "auto_update": "Actualizare automată",
-  "auto_update_body": "Descarcă versiunile noi în fundal și le instalează când aplicația nu este folosită, apoi o redeschide cum era (în zona de notificare, dacă era acolo).",
-  "update_auto_ready": "Se va instala automat când aplicația este inactivă."
+  "update_checking": "Se caută actualizări…",
+  "update_auto_ready": "Se va instala automat când aplicația este inactivă.",
+
+  "transfer_title": "Transferă setările LoL",
+  "transfer_body": "Copiază tastele și setările din joc. Le înlocuiesc pe cele ale contului țintă data viitoare când deschizi League of Legends cu el din această aplicație.",
+  "transfer_from": "Din",
+  "transfer_to": "În",
+  "transfer_btn": "Transferă",
+  "transfer_empty": "Încă nu există setări de copiat. Conectează-te la un cont din această aplicație și deschide League of Legends o dată.",
+  "transfer_queued": "Conturi care așteaptă setările: {count}. Se aplică la următoarea deschidere a League of Legends din această aplicație.",
+  "transfer_done": "Setări LoL aplicate: {name}",
+  "transfer_waiting": "În așteptare: {names}",
+  "transfer_cancel": "Anulează transferurile în așteptare"
 }

@@ -166,7 +166,17 @@
   "update_now": "Şimdi güncelle",
   "update_downloading": "Güncelleme indiriliyor…",
   "err_update": "Güncelleme yapılamadı: {detail}",
-  "auto_update": "Otomatik güncelle",
-  "auto_update_body": "Yeni sürümleri arka planda indirir ve uygulamayı kullanmadığın bir anda kurar. Sonra uygulamayı önceki hâliyle açar; tepsideyse tepside kalır.",
-  "update_auto_ready": "Uygulama boşta kalınca kendiliğinden kurulacak."
+  "update_checking": "Güncellemeler kontrol ediliyor…",
+  "update_auto_ready": "Uygulama boşta kalınca kendiliğinden kurulacak.",
+
+  "transfer_title": "LoL ayarlarını aktar",
+  "transfer_body": "Tuş atamalarını ve oyun içi ayarları kopyalar. Hedef hesapla bu uygulamadan League of Legends'ı bir sonraki açışında hesabın kendi ayarlarının yerine geçer.",
+  "transfer_from": "Kaynak hesap",
+  "transfer_to": "Hedef hesaplar",
+  "transfer_btn": "Aktar",
+  "transfer_empty": "Henüz kopyalanacak ayar yok. Bu uygulamadan bir hesapla giriş yapıp League of Legends'ı bir kez aç.",
+  "transfer_queued": "Ayarları bekleyen hesap: {count}. Her birine, bu uygulamadan League of Legends'ı bir sonraki açışında uygulanacak.",
+  "transfer_done": "LoL ayarları uygulandı: {name}",
+  "transfer_waiting": "Bekleyen: {names}",
+  "transfer_cancel": "Bekleyen aktarımları iptal et"
 }

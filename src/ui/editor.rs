@@ -297,9 +297,11 @@ impl App {
                     Some(slot) => {
                         let last_used = slot.last_used;
                         // Another username is another Riot account.
-                        let puuid = (slot.username == account.username)
-                            .then(|| slot.puuid.take())
-                            .flatten();
+                        let same = slot.username == account.username;
+                        if !same {
+                            self.lol.cancel(slot.id);
+                        }
+                        let puuid = same.then(|| slot.puuid.take()).flatten();
                         *slot = account;
                         slot.last_used = last_used;
                         slot.puuid = puuid;
@@ -339,8 +341,20 @@ impl App {
                 (cancel, confirm) = button_pair(ui, tr.t("cancel"), tr.t("delete"), theme::ERROR);
             });
         if confirm {
+            self.lol.cancel(id);
             if let Some(v) = &mut self.vault {
-                v.data.accounts.retain(|a| a.id != id);
+                let accounts = &mut v.data.accounts;
+                let puuid = accounts
+                    .iter()
+                    .find(|a| a.id == id)
+                    .and_then(|a| a.puuid.clone());
+                accounts.retain(|a| a.id != id);
+                // The same Riot account may be saved again for another game.
+                if let Some(puuid) = puuid
+                    && !accounts.iter().any(|a| a.puuid.as_ref() == Some(&puuid))
+                {
+                    self.lol.forget_player(&puuid);
+                }
             }
             self.confirm_delete = None;
             self.editor = None;

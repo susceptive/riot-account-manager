@@ -61,9 +61,16 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; shellexec goes through ShellExecute, which shows the UAC prompt instead.
 ; An elevated installer passes its rights on (runascurrentuser), so no prompt.
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec runascurrentuser
-; In-app updates start the new version afterwards, back in the tray if the old
-; one was there. winget and other unattended installs don't.
+; App versions up to 0.2.13 update by running this installer and expect the new
+; version to start afterwards, back in the tray if the old one was there. Later
+; ones replace the exe themselves. winget and other unattended installs don't
+; start the app.
 Filename: "{app}\{#AppExeName}"; Parameters: "{code:RestartParams}"; Flags: nowait shellexec runascurrentuser; Check: StartedByUpdater
+
+[UninstallDelete]
+; Next to the exe while the app updates itself.
+Type: files; Name: "{app}\RiotAccountManager.new"
+Type: files; Name: "{app}\RiotAccountManager.old"
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#AppExeName} /F"; Flags: runhidden; RunOnceId: "StopApp"
@@ -81,9 +88,9 @@ begin
       Result := True;
 end;
 
-// The app runs its updates with /UPDATER (/VERYSILENT for automatic ones,
-// /SILENT with a progress window for "Update now"). Older app versions pass
-// only /SILENT, which no other caller uses, so that still counts.
+// App versions up to 0.2.13 run their updates with /UPDATER (/VERYSILENT for
+// automatic ones, /SILENT with a progress window for "Update now"). The oldest
+// pass only /SILENT, which no other caller uses, so that still counts.
 function StartedByUpdater: Boolean;
 begin
   Result := WizardSilent and (HasParam('/UPDATER') or HasParam('/SILENT'));

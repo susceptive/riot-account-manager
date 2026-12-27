@@ -166,7 +166,17 @@
   "update_now": "立即更新",
   "update_downloading": "正在下载更新…",
   "err_update": "更新失败：{detail}",
-  "auto_update": "自动更新",
-  "auto_update_body": "在后台下载新版本，并在未使用应用时安装，然后按原样重新打开（原先在托盘则仍在托盘）。",
-  "update_auto_ready": "将在应用空闲时自动安装。"
+  "update_checking": "正在检查更新…",
+  "update_auto_ready": "将在应用空闲时自动安装。",
+
+  "transfer_title": "转移 LoL 设置",
+  "transfer_body": "复制按键绑定和游戏内设置。下次你从本应用用目标账号打开英雄联盟时，将替换该账号自己的设置。",
+  "transfer_from": "来源",
+  "transfer_to": "目标",
+  "transfer_btn": "转移",
+  "transfer_empty": "还没有可复制的设置。请从本应用登录一个账号并打开一次英雄联盟。",
+  "transfer_queued": "等待设置的账号：{count}。下次从本应用打开英雄联盟时会应用。",
+  "transfer_done": "已应用 LoL 设置：{name}",
+  "transfer_waiting": "等待中：{names}",
+  "transfer_cancel": "取消等待中的转移"
 }

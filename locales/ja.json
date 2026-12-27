@@ -166,7 +166,17 @@
   "update_now": "今すぐ更新",
   "update_downloading": "アップデートをダウンロード中…",
   "err_update": "更新できませんでした: {detail}",
-  "auto_update": "自動で更新",
-  "auto_update_body": "新しいバージョンをバックグラウンドでダウンロードし、アプリを使っていないときにインストールして、元の状態（トレイにあった場合はトレイ）で再起動します。",
-  "update_auto_ready": "アプリが操作されていないときに自動でインストールされます。"
+  "update_checking": "アップデートを確認しています…",
+  "update_auto_ready": "アプリが操作されていないときに自動でインストールされます。",
+
+  "transfer_title": "LoLの設定を移す",
+  "transfer_body": "キー割り当てとゲーム内設定をコピーします。次にこのアプリから移行先アカウントでLeague of Legendsを開いたとき、そのアカウントの設定が置き換わります。",
+  "transfer_from": "コピー元",
+  "transfer_to": "コピー先",
+  "transfer_btn": "移す",
+  "transfer_empty": "コピーできる設定がまだありません。このアプリからアカウントにサインインし、League of Legendsを一度開いてください。",
+  "transfer_queued": "設定待ちのアカウント: {count}。次にこのアプリからLeague of Legendsを開いたときに適用されます。",
+  "transfer_done": "LoLの設定を適用しました: {name}",
+  "transfer_waiting": "待機中: {names}",
+  "transfer_cancel": "待機中の移行をキャンセル"
 }

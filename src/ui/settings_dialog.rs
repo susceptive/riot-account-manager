@@ -15,7 +15,6 @@ impl App {
         let mut autostart_changed = None;
         let mut tray_changed = None;
         let mut ask_changed = None;
-        let mut auto_update_changed = None;
         let mut theme_changed = None;
         let mut remember_changed = None;
         let mut backup = None;
@@ -125,16 +124,6 @@ impl App {
                         Icon::Info,
                         tr.t("ask_on_close"),
                         tr.t("ask_on_close_body"),
-                        &mut on,
-                    )
-                    .then_some(on);
-                    ui.add_space(6.0);
-                    let mut on = self.settings.auto_update;
-                    auto_update_changed = toggle_row(
-                        ui,
-                        Icon::Download,
-                        tr.t("auto_update"),
-                        tr.t("auto_update_body"),
                         &mut on,
                     )
                     .then_some(on);
@@ -249,10 +238,6 @@ impl App {
         }
         if let Some(on) = ask_changed {
             self.settings.ask_on_close = on;
-            self.settings.save();
-        }
-        if let Some(on) = auto_update_changed {
-            self.settings.auto_update = on;
             self.settings.save();
         }
         if let Some(on) = remember_changed {

@@ -11,7 +11,7 @@ impl App {
             return;
         }
 
-        let mut add = false;
+        let (mut add, mut transfer) = (false, false);
         ui.horizontal(|ui| {
             ui.set_height(CONTROL_H);
             ui.label(RichText::new(self.tr.t("accounts_title")).font(bold(24.0)));
@@ -26,6 +26,10 @@ impl App {
                     CONTROL_H,
                 )
                 .clicked();
+                if count > 1 {
+                    transfer =
+                        icon_button(ui, Icon::Transfer, self.tr.t("transfer_title")).clicked();
+                }
                 if count > 3 {
                     search_field(ui, &mut self.search, self.tr.t("search_hint"), 240.0);
                 }
@@ -99,6 +103,9 @@ impl App {
 
         if add {
             self.open_editor(None);
+        }
+        if transfer {
+            self.open_transfer();
         }
         match action {
             Some(RowAction::Play(id)) => self.start_launch(id),

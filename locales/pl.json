@@ -166,7 +166,17 @@
   "update_now": "Aktualizuj teraz",
   "update_downloading": "Pobieranie aktualizacji…",
   "err_update": "Nie udało się zaktualizować: {detail}",
-  "auto_update": "Aktualizuj automatycznie",
-  "auto_update_body": "Pobiera nowe wersje w tle i instaluje je, gdy aplikacja nie jest używana, a potem otwiera ją ponownie tak jak była (w zasobniku, jeśli tam była).",
-  "update_auto_ready": "Zainstaluje się sama, gdy aplikacja będzie bezczynna."
+  "update_checking": "Sprawdzanie aktualizacji…",
+  "update_auto_ready": "Zainstaluje się sama, gdy aplikacja będzie bezczynna.",
+
+  "transfer_title": "Przenieś ustawienia LoL",
+  "transfer_body": "Kopiuje skróty klawiszowe i ustawienia gry. Zastąpią ustawienia konta docelowego, gdy następnym razem otworzysz na nim League of Legends z tej aplikacji.",
+  "transfer_from": "Z konta",
+  "transfer_to": "Na konta",
+  "transfer_btn": "Przenieś",
+  "transfer_empty": "Nie ma jeszcze ustawień do skopiowania. Zaloguj się na konto z tej aplikacji i raz otwórz League of Legends.",
+  "transfer_queued": "Konta czekające na ustawienia: {count}. Zostaną zastosowane przy następnym otwarciu League of Legends z tej aplikacji.",
+  "transfer_done": "Zastosowano ustawienia LoL: {name}",
+  "transfer_waiting": "Oczekuje: {names}",
+  "transfer_cancel": "Anuluj oczekujące przeniesienia"
 }

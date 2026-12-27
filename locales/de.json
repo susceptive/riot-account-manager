@@ -166,7 +166,17 @@
   "update_now": "Jetzt aktualisieren",
   "update_downloading": "Update wird heruntergeladen …",
   "err_update": "Update fehlgeschlagen: {detail}",
-  "auto_update": "Automatisch aktualisieren",
-  "auto_update_body": "Neue Versionen im Hintergrund herunterladen und installieren, während die App nicht benutzt wird. Danach startet sie wieder wie zuvor (im Infobereich, wenn sie dort war).",
-  "update_auto_ready": "Wird automatisch installiert, sobald die App untätig ist."
+  "update_checking": "Suche nach Updates…",
+  "update_auto_ready": "Wird automatisch installiert, sobald die App untätig ist.",
+
+  "transfer_title": "LoL-Einstellungen übertragen",
+  "transfer_body": "Kopiert Tastenbelegung und Spieleinstellungen. Sie ersetzen die Einstellungen des Zielkontos, sobald du League of Legends das nächste Mal über diese App damit öffnest.",
+  "transfer_from": "Von",
+  "transfer_to": "Auf",
+  "transfer_btn": "Übertragen",
+  "transfer_empty": "Noch keine Einstellungen zum Kopieren. Melde dich über diese App mit einem Konto an und öffne League of Legends einmal.",
+  "transfer_queued": "Konten, die auf die Einstellungen warten: {count}. Sie werden beim nächsten Öffnen von League of Legends über diese App übernommen.",
+  "transfer_done": "LoL-Einstellungen übernommen: {name}",
+  "transfer_waiting": "Ausstehend: {names}",
+  "transfer_cancel": "Ausstehende Übertragungen abbrechen"
 }

@@ -20,10 +20,11 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and only e
 - Switching is blocked while you're in queue, in champion or agent select, or in a match, so you can't get a dodge or leaver penalty by accident. This works even if you open the app in the middle of a game.
 - Encrypted vault protected by a master password, with an optional "remember on this PC".
 - Export and import: move your accounts to another PC in a single password-protected file.
+- Copy League of Legends settings (key bindings and in-game options) from one account to any others. Open League of Legends once with the source account while the app is running, then pick the targets; each one gets the settings the next time you open League of Legends with it from the app.
 - Streamer mode hides nicknames and usernames and keeps the window out of OBS, Discord and other screen capture.
 - Tray icon with a "Choose account" menu, optional start with Windows.
 - Dark and light theme, 22 languages (every language Riot Client offers), avatars for each account.
-- Updates itself: new versions are downloaded in the background, checked against the release checksum and installed while you aren't using the app, which then reopens as it was. Turn off "Update automatically" in Settings to install them yourself with one click instead.
+- Updates itself without an installer: it looks for a new version every time it opens, replaces itself and restarts. While it stays open it keeps checking in the background and updates once you aren't using it. Only releases published by the GitHub account [susceptive](https://github.com/susceptive) are accepted, and the download must match the release's SHA-256 fingerprint; this can't be turned off.
 
 ## Install
 
@@ -67,6 +68,15 @@ ISCC.exe installer\setup.iss
 ```
 
 Run `cargo test` for the unit tests.
+
+### Publishing a release
+
+Attach both files to the GitHub release, uploaded from the `susceptive` account:
+
+- `RiotAccountManager.exe`, the bare executable. The app updates itself from this one; without it, no update is found.
+- `RiotAccountManager-Setup-x.y.z.exe`, for new installs and for versions up to 0.2.13, which still update through the installer.
+
+The tag must match the version in `Cargo.toml`.
 
 ## Notes
 

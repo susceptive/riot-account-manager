@@ -20,10 +20,11 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 - Sıradayken, şampiyon veya ajan seçimindeyken ya da maçtayken hesap değiştirme kapalı. Yanlışlıkla dodge veya maçtan çıkma cezası almazsın. Uygulamayı maçın ortasında açsan bile bunu algılıyor.
 - Ana şifreyle korunan şifreli kasa. İstersen "bu bilgisayarda hatırla" ile her açılışta şifre sormuyor.
 - Dışa ve içe aktarma: hesaplarını şifreli tek bir dosyayla başka bilgisayara taşıyabilirsin.
+- League of Legends ayarlarını (tuş atamaları ve oyun içi ayarlar) bir hesaptan istediğin hesaplara aktarma. Uygulama açıkken kaynak hesapla League of Legends'ı bir kez aç, sonra hedefleri seç; her hedef hesap, uygulamadan League of Legends'ı bir sonraki açışında ayarları alıyor.
 - Yayıncı modu takma adları ve kullanıcı adlarını gizliyor, pencereyi OBS, Discord gibi ekran yakalama programlarından saklıyor.
 - Sistem tepsisinde "Hesap seç" menüsü, istersen Windows ile birlikte başlama.
 - Koyu ve açık tema, 22 dil (Riot Client'ın sunduğu tüm diller), her hesap için avatar.
-- Kendini güncelliyor: yeni sürümleri arka planda indiriyor, sürümün sağlama toplamıyla doğruluyor ve uygulamayı kullanmadığın bir anda kuruyor; uygulama sonra önceki hâliyle açılıyor. Ayarlar'dan "Otomatik güncelle"yi kapatırsan güncellemeyi tek tıkla kendin kurarsın.
+- Kurulum programı çalıştırmadan kendini güncelliyor: her açılışta yeni sürüm var mı diye bakıyor, varsa kendini yenileyip yeniden açılıyor. Açık kaldığı sürece arka planda bakmaya devam ediyor ve kullanmadığın bir anda güncelleniyor. Yalnızca [susceptive](https://github.com/susceptive) GitHub hesabının yayınladığı sürümleri kabul ediyor; indirilen dosyanın sürümün SHA-256 parmak iziyle eşleşmesi gerekiyor. Bu denetim kapatılamıyor.
 
 ## Kurulum
 
@@ -67,6 +68,15 @@ ISCC.exe installer\setup.iss
 ```
 
 Testler için `cargo test`.
+
+### Sürüm yayınlama
+
+GitHub sürümüne `susceptive` hesabıyla iki dosyayı da ekle:
+
+- `RiotAccountManager.exe`: uygulamanın kendisi. Uygulama kendini bu dosyayla güncelliyor; eklenmezse güncelleme bulunmuyor.
+- `RiotAccountManager-Setup-x.y.z.exe`: ilk kurulumlar ve hâlâ kurulum programıyla güncellenen 0.2.13 ve öncesi için.
+
+Etiket, `Cargo.toml` içindeki sürümle aynı olmalı.
 
 ## Notlar
 

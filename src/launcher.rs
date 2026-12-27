@@ -307,12 +307,7 @@ fn start_client(req: &Request) -> Result<(), LaunchError> {
 fn quit_gracefully() {
     // League Client first: it runs on top of Riot Client.
     if let Some(league) = GAMES.iter().find(|g| g.product == "league_of_legends") {
-        // Its lockfile sits next to `LeagueClientUx.exe`.
-        let api = process::pids_named(&["LeagueClientUx.exe"])
-            .first()
-            .and_then(|&pid| process::image_path(pid))
-            .and_then(|exe| RiotApi::from_lockfile_at(&exe.parent()?.join("lockfile")));
-        quit_and_wait(api, league.client_processes);
+        quit_and_wait(RiotApi::league_client(), league.client_processes);
     }
     // A lockfile left behind by a killed client must not cost a wait.
     let services = &["RiotClientServices.exe"];

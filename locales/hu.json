@@ -166,7 +166,17 @@
   "update_now": "Frissítés most",
   "update_downloading": "Frissítés letöltése…",
   "err_update": "A frissítés nem sikerült: {detail}",
-  "auto_update": "Automatikus frissítés",
-  "auto_update_body": "Az új verziókat a háttérben tölti le, és akkor telepíti, amikor az alkalmazás nincs használatban, majd úgy nyitja meg újra, ahogy volt (a tálcán, ha ott volt).",
-  "update_auto_ready": "Magától települ, amikor az alkalmazás tétlen."
+  "update_checking": "Frissítések keresése…",
+  "update_auto_ready": "Magától települ, amikor az alkalmazás tétlen.",
+
+  "transfer_title": "LoL-beállítások átvitele",
+  "transfer_body": "Átmásolja a billentyűkiosztást és a játékbeállításokat. A célfiók beállításait akkor váltják fel, amikor legközelebb ebből az alkalmazásból nyitod meg vele a League of Legendset.",
+  "transfer_from": "Forrás",
+  "transfer_to": "Cél",
+  "transfer_btn": "Átvitel",
+  "transfer_empty": "Még nincs másolható beállítás. Jelentkezz be egy fiókba ebből az alkalmazásból, és nyisd meg egyszer a League of Legendset.",
+  "transfer_queued": "Beállításokra váró fiókok: {count}. A League of Legends következő, ebből az alkalmazásból történő megnyitásakor kapják meg.",
+  "transfer_done": "LoL-beállítások alkalmazva: {name}",
+  "transfer_waiting": "Várakozik: {names}",
+  "transfer_cancel": "Várakozó átvitelek törlése"
 }
