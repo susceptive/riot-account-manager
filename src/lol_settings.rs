@@ -250,6 +250,17 @@ fn can_apply(phase: Option<&str>) -> bool {
         && !window::has_window(&process::pids_named(&["League of Legends.exe"]))
 }
 
+/// Held while League Client is being read or written here, and while a launch
+/// closes it: a request arriving in the middle of its shutdown, or a shutdown
+/// in the middle of a write, must not happen.
+static LEAGUE_IN_USE: Mutex<()> = Mutex::new(());
+
+/// Lets a running read or write finish, then keeps this module away from
+/// League Client until the guard is dropped.
+pub fn pause() -> MutexGuard<'static, ()> {
+    LEAGUE_IN_USE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Writes of one transfer to one player so far.
 struct Attempt {
     puuid: String,
@@ -263,6 +274,7 @@ fn sync(
     finished: &Sender<(u64, bool)>,
     notify: &impl Fn(),
 ) {
+    let _in_use = pause();
     let Some(api) = RiotApi::league_client() else {
         return;
     };

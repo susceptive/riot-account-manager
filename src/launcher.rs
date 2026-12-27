@@ -32,6 +32,7 @@ use zeroize::Zeroizing;
 use crate::availability::{self, Availability};
 use crate::game_state::{self, Busy};
 use crate::games::{GAMES, Game};
+use crate::lol_settings;
 use crate::platform::uia::{Automation, ComGuard, LoginFields, focus};
 use crate::platform::{elevation, input, process, window};
 use crate::riot_api::RiotApi;
@@ -347,12 +348,14 @@ fn run(req: &Request, p: &Progress, generation: u64) -> Result<(), LaunchError> 
     }
 
     p.step(Step::Close);
+    let paused = lol_settings::pause();
     quit_gracefully();
     // Whatever is left of the old session goes (client, lobbies, crash handlers,
     // an open game or one left hanging without a window); nobody is in a match
     // (checked above).
     process::kill_pids(&riot_processes(&req.client), 8_000);
     std::thread::sleep(Duration::from_millis(800));
+    drop(paused);
     if !elevated && !process::pids_named(RIOT_CLIENT_PROCESSES).is_empty() {
         // A Riot Client started as administrator survives our close request.
         return Err(LaunchError::NeedsAdmin);
