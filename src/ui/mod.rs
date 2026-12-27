@@ -69,6 +69,8 @@ pub struct App {
     backup: Option<backup_dialog::BackupView>,
     lol: Transfers,
     transfer: Option<transfer_dialog::TransferView>,
+    /// "Transfer now": signing in to its targets one after another.
+    transfer_run: Option<transfer_dialog::TransferRun>,
     updates: updates::Updates,
     /// Some while the close dialog is open; the bool is its "don't ask again" box.
     close_prompt: Option<bool>,
@@ -359,6 +361,7 @@ impl App {
                 Transfers::start(move || ctx.request_repaint())
             },
             transfer: None,
+            transfer_run: None,
             close_prompt: None,
             toast: None,
             last_activity: Instant::now(),
@@ -553,6 +556,7 @@ impl App {
         self.settings_open = false;
         self.backup = None;
         self.transfer = None;
+        self.transfer_run = None;
         self.search.clear();
         self.gate = Gate::default();
     }
@@ -677,7 +681,8 @@ impl App {
             self.last_activity = Instant::now();
         }
         let minutes = self.settings.auto_lock_minutes;
-        let busy = self.launch.as_ref().is_some_and(|l| l.rx.is_some());
+        let busy =
+            self.launch.as_ref().is_some_and(|l| l.rx.is_some()) || self.transfer_run.is_some();
         if self.vault.is_some() && minutes > 0 && !busy {
             if self.last_activity.elapsed() > Duration::from_secs(u64::from(minutes) * 60) {
                 self.lock();
@@ -774,6 +779,7 @@ impl eframe::App for App {
         self.settings_dialog();
         self.backup_dialog();
         self.transfer_dialog();
+        self.transfer_run_dialog();
         self.launch_dialog();
         self.toast_overlay();
         self.close_dialog();

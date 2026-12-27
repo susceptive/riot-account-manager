@@ -254,6 +254,7 @@ impl App {
             && self.editor.is_none()
             && self.backup.is_none()
             && self.transfer.is_none()
+            && self.transfer_run.is_none()
             && self.gate.task.is_none()
             && self.last_activity.elapsed() > IDLE_BEFORE_INSTALL
     }

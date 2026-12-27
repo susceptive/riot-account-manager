@@ -20,7 +20,7 @@ Her şey senin bilgisayarında kalıyor. Şifreler şifreli bir kasada duruyor v
 - Sıradayken, şampiyon veya ajan seçimindeyken ya da maçtayken hesap değiştirme kapalı. Yanlışlıkla dodge veya maçtan çıkma cezası almazsın. Uygulamayı maçın ortasında açsan bile bunu algılıyor.
 - Ana şifreyle korunan şifreli kasa. İstersen "bu bilgisayarda hatırla" ile her açılışta şifre sormuyor.
 - Dışa ve içe aktarma: hesaplarını şifreli tek bir dosyayla başka bilgisayara taşıyabilirsin.
-- League of Legends ayarlarını (tuş atamaları ve oyun içi ayarlar) bir hesaptan istediğin hesaplara aktarma. Uygulama açıkken kaynak hesapla League of Legends'ı bir kez aç, sonra hedefleri seç; her hedef hesap, uygulamadan League of Legends'ı bir sonraki açışında ayarları alıyor.
+- League of Legends ayarlarını (tuş atamaları ve oyun içi ayarlar) bir hesaptan istediğin hesaplara aktarma. Uygulama açıkken kaynak hesapla League of Legends'ı bir kez aç, sonra hedefleri seç. "Şimdi aktar", League of Legends'ı hiç açmamış olanlar dahil her hedefe sırayla giriyor; istersen her hedef ayarları oyunu bir sonraki açışında alıyor. Her ayar geri okunup kontrol ediliyor, hedefin önceki ayarları geri yüklenebiliyor.
 - Yayıncı modu takma adları ve kullanıcı adlarını gizliyor, pencereyi OBS, Discord gibi ekran yakalama programlarından saklıyor.
 - Sistem tepsisinde "Hesap seç" menüsü, istersen Windows ile birlikte başlama.
 - Koyu ve açık tema, 22 dil (Riot Client'ın sunduğu tüm diller), her hesap için avatar.

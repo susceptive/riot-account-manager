@@ -20,7 +20,7 @@ Everything stays on your PC. Passwords are kept in an encrypted vault and only e
 - Switching is blocked while you're in queue, in champion or agent select, or in a match, so you can't get a dodge or leaver penalty by accident. This works even if you open the app in the middle of a game.
 - Encrypted vault protected by a master password, with an optional "remember on this PC".
 - Export and import: move your accounts to another PC in a single password-protected file.
-- Copy League of Legends settings (key bindings and in-game options) from one account to any others. Open League of Legends once with the source account while the app is running, then pick the targets; each one gets the settings the next time you open League of Legends with it from the app.
+- Copy League of Legends settings (key bindings and in-game options) from one account to any others. Open League of Legends once with the source account while the app is running, then pick the targets. "Transfer now" signs in to each of them in turn, even ones that never opened League of Legends; or let each get the settings the next time you open the game with it. Every setting is read back to check it arrived, and a target's previous settings can be restored.
 - Streamer mode hides nicknames and usernames and keeps the window out of OBS, Discord and other screen capture.
 - Tray icon with a "Choose account" menu, optional start with Windows.
 - Dark and light theme, 22 languages (every language Riot Client offers), avatars for each account.

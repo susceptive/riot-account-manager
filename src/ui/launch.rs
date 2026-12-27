@@ -2,6 +2,13 @@ use super::*;
 
 impl App {
     pub(super) fn start_launch(&mut self, id: u64) {
+        let accounts = self.vault.iter().flat_map(|v| &v.data.accounts);
+        if let Some(game) = accounts.filter(|a| a.id == id).map(|a| &a.game).next() {
+            self.start_launch_of(id, games::by_id(game));
+        }
+    }
+
+    pub(super) fn start_launch_of(&mut self, id: u64, game: &'static Game) {
         let Some(acc) = self
             .vault
             .as_ref()
@@ -14,7 +21,6 @@ impl App {
             self.toast(busy_text(&self.tr, b));
             return;
         }
-        let game = games::by_id(&acc.game);
         // Ask before closing anything; a run that only finds out after sign-in asks then.
         let missing =
             self.availability_snapshot().get(game.id) == Some(&Availability::NotInstalled);
@@ -252,8 +258,8 @@ impl App {
             return;
         }
         if retry {
-            let id = view.account_id;
-            self.start_launch(id);
+            let (id, game) = (view.account_id, view.game);
+            self.start_launch_of(id, game);
             return;
         }
         if restart {

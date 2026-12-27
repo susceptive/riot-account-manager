@@ -400,6 +400,19 @@ impl RiotApi {
         ) && send("POST", "/lol-game-settings/v1/save", &[])
     }
 
+    /// League Client only: whether the signed-in player now has `settings`.
+    pub fn has_lol_settings(&self, settings: &LolSettings) -> bool {
+        let schema = || {
+            Some(LolSettings {
+                game: self.get_json("/lol-game-settings/v1/game-settings-schema")?,
+                input: self.get_json("/lol-game-settings/v1/input-settings-schema")?,
+            })
+        };
+        self.lol_settings()
+            .zip(schema())
+            .is_some_and(|(current, schema)| settings.reached(&current, &schema))
+    }
+
     /// e.g. `UpToDate`, `NotInstalled`, `OutOfDate`, `Updating`.
     pub fn patch_state(&self, product: &str, patchline: &str) -> Option<String> {
         let path =
